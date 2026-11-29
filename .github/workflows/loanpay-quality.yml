@@ -1,0 +1,34 @@
+name: LoanPay SEO and browser checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '15 3 * * *'
+permissions:
+  contents: read
+jobs:
+  source-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate sitemap, metadata and links
+        run: python3 scripts/seo_audit.py
+      - name: Check JavaScript syntax
+        run: |
+          for f in *.js; do node --check "$f" || exit 1; done
+      - name: Install browser test dependencies
+        run: |
+          python3 -m pip install playwright
+          python3 -m playwright install --with-deps chromium
+      - name: Test tool pages and mobile layout
+        run: python3 scripts/browser_audit.py
+  live-audit:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check production HTTP, canonical, robots and sitemap
+        run: python3 scripts/seo_audit.py --live
