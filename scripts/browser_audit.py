@@ -32,6 +32,11 @@ with sync_playwright() as p:
                 form.first.locator('button[type=submit]').first.click() if form.first.locator('button[type=submit]').count() else form.first.evaluate('(f)=>f.requestSubmit()')
                 if page.locator('#utility-output').count():
                     assert page.locator('#utility-output strong').count()>0, 'utility output missing'
+            france=page.locator('form[data-fr-tool]')
+            if france.count():
+                count+=1
+                france.locator('button[type=submit]').click()
+                assert page.locator('#fr-output strong').count()>0, 'France simulator output missing'
             assert not errors, str(errors)
         except Exception as e: fail.append(f'{url}: {e}')
     page.goto(base+'/mortgage-calculator/')
