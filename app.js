@@ -1,3 +1,5 @@
+// French-market currency defaults, before any calculator initialization.
+if(typeof document!=='undefined')document.addEventListener('DOMContentLoaded',()=>{for(const select of document.querySelectorAll('select#currency,select[name="currency"]')){const eur=[...select.options].find(o=>o.value==='EUR');if(eur){for(const option of select.options)option.defaultSelected=option===eur;select.value='EUR';}}});
 function payment(P,r,n){return r===0?P/n:P*r/(-Math.expm1(-n*Math.log1p(r)))}
 function schedule(P,r,n,extra=0){let m=payment(P,r,n),bal=P,rows=[],interest=0;for(let i=1;i<=n&&bal>1e-7;i++){let intr=bal*r,paid=Math.min(m+extra,bal+intr),prin=paid-intr;bal=Math.max(0,bal-prin);interest+=intr;rows.push([i,paid,prin,intr,bal]);}return{monthly:m,total:P+interest,interest,rows}}
 if(typeof module!=='undefined')module.exports={payment,schedule};

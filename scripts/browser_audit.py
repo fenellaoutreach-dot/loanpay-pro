@@ -22,15 +22,23 @@ with sync_playwright() as p:
             resp=page.goto(base+url,wait_until='load')
             assert resp.status==200
             assert page.locator('h1').count()==1
+            assert page.locator('html').get_attribute('lang')=='fr'
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 2'), 'horizontal overflow'
             form=page.locator('form[data-utility],form[data-mode]')
             if form.count():
                 count+=1
+                currency=form.first.locator('select#currency,select[name=currency]')
+                if currency.count(): assert currency.first.input_value()=='EUR', 'EUR default missing'
                 form.first.locator('button[type=submit]').first.click() if form.first.locator('button[type=submit]').count() else form.first.evaluate('(f)=>f.requestSubmit()')
                 if page.locator('#utility-output').count():
                     assert page.locator('#utility-output strong').count()>0, 'utility output missing'
             assert not errors, str(errors)
         except Exception as e: fail.append(f'{url}: {e}')
+    page.goto(base+'/mortgage-calculator/')
+    assert '12' in page.locator('#fr-insurance-result').inner_text()
+    page.goto(base+'/vat-gst-calculator/')
+    page.locator('[data-fr-vat="5.5"]').click()
+    assert page.locator('input[name=v1]').input_value()=='5.5'
     browser.close()
 server.shutdown()
 print(f'Browser checked {len(urls)} pages; {count} forms submitted.')

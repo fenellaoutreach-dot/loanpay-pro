@@ -11,10 +11,11 @@ class Page(HTMLParser):
     def __init__(self, content):
         super().__init__()
         self.title = ''; self.in_title = False; self.canon = []; self.desc = []; self.h1 = 0
-        self.links = []; self.assets = []; self.robots = []
+        self.links = []; self.assets = []; self.robots = []; self.lang = None
         self.feed(content)
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
+        if tag == 'html': self.lang = a.get('lang')
         if tag == 'title': self.in_title = True
         if tag == 'h1': self.h1 += 1
         if tag == 'link' and 'canonical' in a.get('rel','').split(): self.canon.append(a.get('href'))
@@ -31,6 +32,7 @@ def page_path(url):
     p = u.urlsplit(url).path.lstrip('/')
     return ROOT / (p + 'index.html' if not p or p.endswith('/') else p)
 def meta(p, url):
+    check(p.lang == 'fr', f'{url}: expected lang=fr, got {p.lang}')
     check(p.canon == [url], f'{url}: canonical {p.canon}')
     check(p.h1 == 1, f'{url}: H1 count {p.h1}')
     check(bool(p.title.strip()) and len(p.desc)==1 and bool(p.desc[0].strip()), f'{url}: missing title/description')
@@ -55,7 +57,7 @@ for url in urls:
     for href in p.links+p.assets:
         target=u.urljoin(url,href)
         if u.urlsplit(target).netloc != u.urlsplit(BASE).netloc: continue
-        check(not u.urlsplit(target).path.endswith('/index.html'), f'{url}: noncanonical link {href}')
+        check(not u.urlsplit(target).path.endswith('.html'), f'{url}: noncanonical link {href}')
         check(page_path(target).is_file(), f'{url}: broken local target {href}')
 print(f'Source audit: {len(urls)} sitemap pages checked.')
 def get(url):
