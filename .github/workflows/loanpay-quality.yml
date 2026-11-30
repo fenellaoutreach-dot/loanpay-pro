@@ -19,6 +19,8 @@ jobs:
       - name: Check JavaScript syntax
         run: |
           for f in *.js; do node --check "$f" || exit 1; done
+      - name: Test French calculator regression cases
+        run: node scripts/france-calculation-test.cjs
       - name: Install browser test dependencies
         run: |
           python3 -m pip install playwright
