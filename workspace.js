@@ -28,3 +28,6 @@ document.addEventListener('DOMContentLoaded',()=>{const top=document.querySelect
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
+
+// Public contact navigation on all existing calculator pages; preserve static links.
+document.addEventListener('DOMContentLoaded',()=>{const footer=document.querySelector('.footer .wrap > div:nth-child(2)');if(footer&&!footer.querySelector('a[href="/contact/"]')){const anchor=document.createElement('a');anchor.href='/contact/';anchor.textContent='Contact';const note=footer.querySelector('p');footer.insertBefore(document.createTextNode(' · '),note);footer.insertBefore(anchor,note);const line=document.createElement('p'),email=document.createElement('a');email.href='mailto:contact@loanpay.pro';email.textContent='contact@loanpay.pro';line.append(email);footer.insertBefore(line,note);}const bottom=document.querySelector('.ws-bottom');if(bottom&&!bottom.querySelector('a[href="/contact/"]')){const a=document.createElement('a');a.href='/contact/';a.className='ws-method';a.textContent='Contact';bottom.append(a);}});
