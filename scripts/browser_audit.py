@@ -24,6 +24,26 @@ with sync_playwright() as p:
             assert page.locator('h1').count()==1
             assert page.locator('html').get_attribute('lang')=='fr'
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 2'), 'horizontal overflow'
+            # Validate JSON-LD from both static HTML and the shared rendered schema.
+            schemas=page.evaluate("""() => Array.from(document.querySelectorAll('script[type="application/ld+json"]')).flatMap(s => {const d=JSON.parse(s.textContent); return d['@graph'] || (Array.isArray(d)?d:[d]);})""")
+            types={kind for node in schemas for kind in (node.get('@type') if isinstance(node.get('@type'),list) else [node.get('@type')])}
+            canonical='https://loanpay.pro'+url
+            if url=='/':
+                assert {'Organization','WebSite','WebPage'} <= types, 'missing homepage identity schema'
+                org=next(n for n in schemas if n.get('@type')=='Organization')
+                assert org['url']==canonical and org['@id']==canonical+'#organization', 'incorrect organization identity'
+                assert (root/'logo.svg').is_file(), 'missing logo asset'
+            else:
+                assert 'BreadcrumbList' in types, 'missing BreadcrumbList'
+                trails=[n for n in schemas if n.get('@type')=='BreadcrumbList']
+                assert len(trails)==1, 'duplicate breadcrumb schema'
+                items=trails[0]['itemListElement']
+                assert len(items)>=2 and items[-1]['item']==canonical, 'incorrect breadcrumb target'
+                assert [i['position'] for i in items]==list(range(1,len(items)+1)), 'incorrect breadcrumb positions'
+                assert all(i.get('name') and i.get('item','').startswith('https://loanpay.pro/') for i in items), 'invalid breadcrumb names or URLs'
+                assert types.intersection({'WebPage','CollectionPage','AboutPage','ContactPage'}), 'missing page schema'
+                if url.startswith('/guides/') and url!='/guides/':
+                    assert 'Article' in types, 'missing guide Article'
             form=page.locator('form[data-utility],form[data-mode]')
             if form.count():
                 count+=1
