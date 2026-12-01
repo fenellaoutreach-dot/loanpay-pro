@@ -46,9 +46,7 @@ if(typeof document!=='undefined')document.addEventListener('DOMContentLoaded',()
     page.breadcrumb={'@id':crumbs['@id']};
     if(!has('BreadcrumbList'))graph.push(crumbs);
     if(!has('WebPage')&&!has('CollectionPage')&&!has('AboutPage')&&!has('ContactPage'))graph.push(page);
-    if(document.querySelector('form[data-mode],form[data-utility],form[data-fr-tool]')&&!has('WebApplication')){
-      graph.push({'@type':'WebApplication','@id':canonical+'#calculator',name:heading,url:canonical,inLanguage:'fr',applicationCategory:'FinanceApplication',operatingSystem:'Web browser',isAccessibleForFree:true,offers:{'@type':'Offer',price:0,priceCurrency:'EUR'},publisher:{'@id':root+'#organization'},mainEntityOfPage:{'@id':page['@id']}});
-    }
+    // Calculators use WebPage and BreadcrumbList; no invented software reviews or ratings.
   }
   if(graph.length){const script=document.createElement('script');script.type='application/ld+json';script.id='loanpay-generated-schema';script.textContent=JSON.stringify({'@context':'https://schema.org','@graph':graph});document.head.append(script);}
 });
