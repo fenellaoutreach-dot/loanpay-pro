@@ -38,6 +38,7 @@ def transform_html(s, rel):
     s = re.sub(r',\s*"email"\s*:\s*"contact@loanpay\.pro"', '', s)
     s = re.sub(r'<meta\b[^>]*(?:google-site-verification|google-adsense-account)[^>]*>', '', s, flags=re.I)
     s = brand(s)
+    s = re.sub(r"\s*Nous ne sommes pas un pr[êe]teur\s*\.", "", s, flags=re.I)
     s = s.replace("Les contributions facultatives soutiennent le projet indépendant, pas une demande de prêt ou un investissement.", "")
     s = re.sub(r'(?i)(?:contact@floy\.pro)', "adresse en cours de configuration", s)
     # Remove possible legacy ownership/analytics/ads integrations from the preview.
@@ -125,6 +126,7 @@ def build():
         if not any("noindex" in x for x in p.robots): issues.append(f"{path}: missing noindex")
         if any(url.urlsplit(url.urljoin(BASE+path,h)).path.rstrip("/")=="/support" for h in p.links): issues.append(f"{path}: support link")
         if re.search(r'loanpay\.pro',s,re.I): issues.append(f"{path}: old domain")
+        if re.search(r"Nous ne sommes pas un pr[êe]teur\s*\.",s,re.I): issues.append(f"{path}: legacy lender tagline")
         for j in re.findall(r'<script\b[^>]*type=["\x27]application/ld\+json["\x27][^>]*>([\s\S]*?)</script>',s,re.I):
             try: json.loads(j)
             except ValueError as e: issues.append(f"{path}: JSON-LD {e}")
