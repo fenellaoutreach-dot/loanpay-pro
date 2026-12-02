@@ -8,3 +8,6 @@
 @media(prefers-reduced-motion:reduce){.category-tile,.utility-card{transition:none}}
 .directory-more{display:block;margin:22px auto 0}.directory-more[hidden]{display:none}
 .cashflow-viz{margin-top:22px}.cashflow-title{font-size:12px;font-weight:700;color:#e9e2f8;margin:0 0 9px}.cashflow-bar{height:12px;display:flex;overflow:hidden;border-radius:99px;background:#ffffff20;margin-bottom:11px}.cashflow-legend{display:flex;align-items:center;gap:8px;font-size:12px;color:#ddd2ee;margin:6px 0}.cashflow-legend i{height:8px;width:8px;border-radius:3px;display:block;flex:none}.cashflow-legend b{margin-left:auto;color:white;font-weight:650}
+
+/* Temporary site-wide suspension of voluntary contributions. */
+html body a[href="/support/"],html body a[href="/support"],html body a[href="https://loanpay.pro/support/"],html body .ws-support,html body .ws-support-top,html body .ws-hero-support,html body .support-strip,html body .support-nudge,html body .support-nav{display:none!important}
