@@ -7,6 +7,7 @@ import re
 import shutil
 import urllib.parse as url
 import xml.etree.ElementTree as ET
+from floy_blog import build_blog
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "dist-floy"
@@ -103,6 +104,11 @@ def build():
         if loc is None: continue
         if loc.text==OLD+"/support/": sitemap.getroot().remove(element)
         else: loc.text=loc.text.replace(OLD,BASE)
+    blog_paths = build_blog(OUT, BASE)
+    for path in blog_paths:
+        element = ET.SubElement(sitemap.getroot(), NS+"url")
+        ET.SubElement(element, NS+"loc").text = BASE+path
+    paths.extend(blog_paths)
     ET.register_namespace("",NS[1:-1])
     sitemap.write(OUT/"sitemap.xml",encoding="utf-8",xml_declaration=True)
     (OUT/"robots.txt").write_text("User-agent: *\nAllow: /\nSitemap: "+BASE+"/sitemap.xml\n",encoding="utf-8")
