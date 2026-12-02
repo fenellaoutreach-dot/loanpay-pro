@@ -17,6 +17,8 @@ jobs:
           for f in dist-floy/*.js; do node --check "$f" || exit 1; done
       - name: Regression tests for existing France calculators
         run: node scripts/france-calculation-test.cjs
+      - name: Audit all generated internal links and metadata
+        run: python3 scripts/audit_floy.py
       - uses: actions/upload-artifact@v4
         with:
           name: floy-finance-preview
