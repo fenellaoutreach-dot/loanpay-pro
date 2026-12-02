@@ -1,0 +1,23 @@
+name: Floy Finance preview checks
+on:
+  push:
+    branches: [floy-finance]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and verify preview
+        run: python3 scripts/build_floy_preview.py
+      - name: Check JavaScript syntax
+        run: |
+          for f in dist-floy/*.js; do node --check "$f" || exit 1; done
+      - name: Regression tests for existing France calculators
+        run: node scripts/france-calculation-test.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: floy-finance-preview
+          path: dist-floy
