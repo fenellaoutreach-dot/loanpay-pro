@@ -33,6 +33,15 @@ def brand(s):
 
 def transform_html(s, rel):
     s = SUPPORT_LINK.sub("", SUPPORT.sub("", s))
+    # A legacy footer may already contain Contact plus a mailto link.
+    # Replace the email only when no contact link exists in that footer.
+    def clean_footer(match):
+        footer = match.group(0)
+        if re.search(r'<a\b[^>]*href=["\x27]/contact/["\x27]', footer, re.I):
+            footer = re.sub(r'<p>\s*<a\b[^>]*href=["\x27]mailto:contact@loanpay\.pro["\x27][^>]*>[\s\S]*?</a>\s*</p>', '', footer, flags=re.I)
+            footer = MAIL_LINK.sub('', footer)
+        return footer
+    s = re.sub(r'<footer\b[^>]*>[\s\S]*?</footer>', clean_footer, s, flags=re.I)
     s = MAIL_LINK.sub('<a href="/contact/">Contact</a>', s)
     # Never advertise an unprovisioned email or reuse the previous domain's mailbox.
     s = re.sub(r',\s*"email"\s*:\s*"contact@loanpay\.pro"', '', s)
@@ -122,6 +131,9 @@ def build():
         s=(OUT/rel).read_text(encoding="utf-8")
         p=Page(s)
         if p.canon!=[BASE+path]: issues.append(f"{path}: canonical {p.canon}")
+        for footer in re.findall(r'<footer\b[^>]*>[\s\S]*?</footer>',s,re.I):
+            if len(re.findall(r'<a\b[^>]*href=["\x27]/contact/["\x27]',footer,re.I))>1:
+                issues.append(f"{path}: duplicate footer contact links")
         if p.lang!="fr" or p.h1!=1: issues.append(f"{path}: lang/H1 {p.lang}/{p.h1}")
         if not any("noindex" in x for x in p.robots): issues.append(f"{path}: missing noindex")
         if any(url.urlsplit(url.urljoin(BASE+path,h)).path.rstrip("/")=="/support" for h in p.links): issues.append(f"{path}: support link")
