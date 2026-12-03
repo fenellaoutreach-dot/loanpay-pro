@@ -19,7 +19,7 @@ SUPPORT = re.compile(r'<aside\b[^>]*(?:class="support-strip"|id="support-nudge")
 SUPPORT_LINK = re.compile(r'(?: · )?<a\b[^>]*href=["\x27](?:(?:https://loanpay\.pro|https://floy\.pro)?/support/?|(?:\.\./)+support/?|support/?(?:index\.html)?)["\x27][^>]*>[\s\S]*?</a>', re.I)
 MAIL_LINK = re.compile(r'<a\b[^>]*href=["\x27]mailto:contact@loanpay\.pro["\x27][^>]*>[\s\S]*?</a>', re.I)
 NOINDEX = '<meta name="robots" content="noindex,follow">'
-NOTICE = "Adresse e-mail dédiée en cours de configuration."
+EMAIL = "contact@floy.pro"
 LOGO = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256"><title>Floy Finance</title><rect width="256" height="256" rx="56" fill="#5942cb"/><g fill="none" stroke="#fff" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"><path d="M75 195V60h112M75 120h83"/><path d="m137 195 45-45m-30 0h30v30"/></g></svg>'
 
 def brand(s):
@@ -33,23 +33,10 @@ def brand(s):
 
 def transform_html(s, rel):
     s = SUPPORT_LINK.sub("", SUPPORT.sub("", s))
-    # A legacy footer may already contain Contact plus a mailto link.
-    # Replace the email only when no contact link exists in that footer.
-    def clean_footer(match):
-        footer = match.group(0)
-        if re.search(r'<a\b[^>]*href=["\x27]/contact/["\x27]', footer, re.I):
-            footer = re.sub(r'<p>\s*<a\b[^>]*href=["\x27]mailto:contact@loanpay\.pro["\x27][^>]*>[\s\S]*?</a>\s*</p>', '', footer, flags=re.I)
-            footer = MAIL_LINK.sub('', footer)
-        return footer
-    s = re.sub(r'<footer\b[^>]*>[\s\S]*?</footer>', clean_footer, s, flags=re.I)
-    s = MAIL_LINK.sub('<a href="/contact/">Contact</a>', s)
-    # Never advertise an unprovisioned email or reuse the previous domain's mailbox.
-    s = re.sub(r',\s*"email"\s*:\s*"contact@loanpay\.pro"', '', s)
     s = re.sub(r'<meta\b[^>]*(?:google-site-verification|google-adsense-account)[^>]*>', '', s, flags=re.I)
     s = brand(s)
     s = re.sub(r"\s*Nous ne sommes pas un pr[êe]teur\s*\.", "", s, flags=re.I)
     s = s.replace("Les contributions facultatives soutiennent le projet indépendant, pas une demande de prêt ou un investissement.", "")
-    s = re.sub(r'(?i)(?:contact@floy\.pro)', "adresse en cours de configuration", s)
     # Remove possible legacy ownership/analytics/ads integrations from the preview.
     s = re.sub(r'<script\b[^>]*src=["\x27][^"\x27]*(?:googletagmanager|googlesyndication|google-analytics)[^"\x27]*["\x27][^>]*>[\s\S]*?</script>', '', s, flags=re.I)
     s = re.sub(r'<meta\b[^>]*name=["\x27]robots["\x27][^>]*>', '', s, flags=re.I)
@@ -60,9 +47,16 @@ def transform_html(s, rel):
         s = s.replace('"name":"Floy.pro"', '"name":"Floy Finance"')
     if rel == Path("about/index.html"):
         s = s.replace('</main>', '<section class="article"><h2>Indépendance du projet</h2><p>Floy Finance est un projet éducatif indépendant, sans affiliation avec Floy GmbH ni avec ses logiciels médicaux.</p></section></main>')
+    # Receiving address verified by the owner. Keep it distinct from Contact navigation.
+    def ensure_footer_email(match):
+        footer = match.group(0)
+        if 'mailto:contact@floy.pro' not in footer:
+            footer = footer.replace('</footer>', '<p class="fine-print"><a href="mailto:contact@floy.pro">contact@floy.pro</a></p></footer>', 1)
+        return footer
+    s = re.sub(r'<footer\b[^>]*>[\s\S]*?</footer>', ensure_footer_email, s, flags=re.I)
     if rel == Path("contact/index.html"):
-        # Keep original SEO/header/footer; use a real feedback channel during preview.
-        s = re.sub(r'<main\b[^>]*>[\s\S]*?</main>', '<main id="main" class="wrap main"><article class="article"><h2>Contact en cours de configuration</h2><p>'+NOTICE+' Pour signaler une erreur technique, utilisez le <a href="'+ISSUES+'">suivi public du projet</a>. Ne publiez aucune donnée personnelle ou financière confidentielle. Pour les demandes privées, attendez l’ouverture du canal de contact dédié.</p><p><a href="/">Retour aux outils</a></p></article></main>', s, count=1)
+        contact_main = '<main id="main" class="wrap main"><article class="article"><h2>Écrivez à Floy Finance</h2><p>Questions sur les outils, signalements d’erreurs, suggestions éditoriales ou demandes de partenariat : <a href="mailto:contact@floy.pro">contact@floy.pro</a>.</p><p><a href="mailto:contact@floy.pro">Envoyer un e-mail</a></p><p>Ne transmettez pas de coordonnées bancaires, de mots de passe ou de documents financiers confidentiels.</p><p><a href="/privacy/">Confidentialité</a> · <a href="/">Retour aux outils</a></p></article></main>'
+        s = re.sub(r'<main\b[^>]*>[\s\S]*?</main>', lambda _: contact_main, s, count=1)
     # Replace old graph identities in inline scripts and align all preview canonicals.
     return s
 
@@ -131,6 +125,12 @@ def build():
         s=(OUT/rel).read_text(encoding="utf-8")
         p=Page(s)
         if p.canon!=[BASE+path]: issues.append(f"{path}: canonical {p.canon}")
+        if path in ("/", "/contact/", "/privacy/") and "mailto:contact@floy.pro" not in s:
+            issues.append(f"{path}: missing verified contact email")
+        if path == "/" and not re.search(r'"email"\s*:\s*"contact@floy\.pro"',s):
+            issues.append("homepage Organization email missing")
+        if "adresse en cours de configuration" in s or "Contact en cours de configuration" in s:
+            issues.append(f"{path}: obsolete contact placeholder")
         for footer in re.findall(r'<footer\b[^>]*>[\s\S]*?</footer>',s,re.I):
             if len(re.findall(r'<a\b[^>]*href=["\x27]/contact/["\x27]',footer,re.I))>1:
                 issues.append(f"{path}: duplicate footer contact links")
