@@ -19,6 +19,12 @@ jobs:
         run: node scripts/france-calculation-test.cjs
       - name: Audit all generated internal links and metadata
         run: python3 scripts/audit_floy.py
+      - name: Inventory guide and blog references
+        run: python3 scripts/floy_editorial_audit.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: floy-editorial-inventory
+          path: floy-editorial-audit.json
       - name: Test indexing-enabled release without deploying it
         env:
           FLOY_INDEXING: enabled
