@@ -1,1 +1,21 @@
 const assert=require('node:assert/strict');const {frTools}=require('../fr-tools.js');const tests=[["lep",{"balance":10000,"rate":2.5,"periods":24},250],["pret-taux-zero",{"cost":200000,"cap":150000,"rate":40,"other":100000,"years":15},60000],["simulation-apl",{"rent":650,"charges":80,"aid":180,"income":1600},550],["prime-activite",{"base":638.28,"work":1200,"bonus":100,"resources":1300,"extra":0},156.48],["allocation-chomage-are",{"sjr":80,"part":100,"days":30},1368],["allocation-chomage-are",{"sjr":20,"part":100,"days":30},450],["smic-brut-net",{"period":1,"hours":35},1897.35],["smic-brut-net",{"period":0,"hours":35},1867.02],["prelevement-source",{"taxable":2050,"net":1950,"rate":5},102.5],["cout-employeur",{"gross":2500,"contrib":900,"relief":150,"other":50},3300],["assurance-vie",{"balance":50000,"principal":40000,"withdraw":10000,"allowance":0,"tax":12.8,"social":17.2},9400],["pea",{"balance":25000,"principal":20000,"age":1,"social":18.6},24070],["per",{"payment":5000,"cap":4000,"rate":30},1200],["tjm-freelance",{"target":36000,"expenses":6000,"rate":25,"days":180},311.1111111111111],["droits-succession",{"share":115000,"allowance":100000},1240.95],["frais-kilometriques",{"km":6000,"cv":2,"electric":0},3537],["frais-kilometriques",{"km":6000,"cv":2,"electric":1},4242],["frais-kilometriques",{"km":4000,"cv":3,"electric":0},2660],["rupture-conventionnelle",{"salary":2200,"months":153,"collective":0},7516.666666666667]];for(const [slug,inputs,expected] of tests){assert.ok(Math.abs(frTools[slug](inputs)[0][1]-expected)<1e-6,slug);}console.log(tests.length+' France calculation cases passed');
+
+const {tax2026}=require('../fr-tools.js');
+const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-6, a+' != '+b);
+near(tax2026(11600,1).total,0);
+near(tax2026(21600,1).total,1100);
+near(tax2026(43200,2).total,2200);
+near(frTools['salaire-brut-net']({gross:2500,contrib:500,taxable:2100,rate:5})[0][1],1895);
+assert.throws(()=>frTools['salaire-brut-net']({gross:100,contrib:101,taxable:0,rate:0}));
+near(frTools['livret-a']({balance:1000,rate:2,periods:12})[0][1],10);
+near(frTools['micro-entrepreneur']({revenue:1000,activity:20,expenses:100,extra:50})[1][1],650);
+near(frTools['frais-de-notaire']({price:200000,type:1})[0][1],4000);
+near(frTools['frais-de-notaire']({price:200000,type:0})[0][3],16000);
+assert.throws(()=>frTools['simulation-apl']({rent:500,charges:50,aid:600,income:1000}));
+near(frTools['prime-activite']({base:638.28,work:0,bonus:0,resources:630,extra:0})[0][1],0);
+near(frTools['pret-taux-zero']({cost:200000,cap:150000,rate:40,other:30000,years:15})[0][1],30000);
+near(frTools['droits-succession']({share:100000,allowance:100000})[0][1],0);
+near(frTools['per']({payment:1000,cap:0,rate:30})[0][1],0);
+near(frTools['pea']({balance:8000,principal:10000,age:0,social:18.6})[0][1],8000);
+assert.throws(()=>frTools['assurance-vie']({balance:1000,principal:1000,withdraw:1100,allowance:0,tax:12.8,social:17.2}));
+console.log('16 additional boundary and input tests passed');
