@@ -7,6 +7,7 @@ import hashlib
 
 # Topic-specific pictograms, in a 240 by 240 coordinate system.
 ART = {
+"reconstituer-epargne-precaution-apres-imprevu": ("Portefeuille et flèche pour la remise à niveau de l’épargne de précaution", "wallet"),
 "reclamation-banque-saisir-mediateur": ("Document de réclamation et horloge pour les délais de médiation bancaire", "clock"),
 "facturation-electronique-2027": ("Facture et circuit numérique", "doc"),
 "bitcoin-menace-quantique-decembre-2026": ("Bitcoin et orbites quantiques", "btc"),
