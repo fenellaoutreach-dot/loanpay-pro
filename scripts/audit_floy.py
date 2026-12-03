@@ -37,6 +37,38 @@ for p,page in pages.items():
         if target.path.endswith(".html"): issues.add(f"{p}: legacy HTML URL {h}")
         if target.fragment and target.path in pages and unquote(target.fragment) not in pages[target.path].ids:
             issues.add(f"{p}: missing fragment {h}")
+# Article-specific structured data and image integrity checks.
+from datetime import datetime
+import re
+import struct
+for path in paths:
+    if not path.startswith("/blog/") or path=="/blog/": continue
+    html=file_for(path).read_text(encoding="utf-8")
+    graphs=[json.loads(raw) for raw in re.findall(r'<script[^>]*type="application/ld\+json"[^>]*>(.*?)</script>',html,re.S)]
+    nodes=[node for graph in graphs for node in graph.get("@graph",[graph])]
+    articles=[node for node in nodes if node.get("@type")=="Article"]
+    if len(articles)!=1:
+        issues.add(f"{path}: Article count"); continue
+    art=articles[0]
+    dates=[]
+    for key in ("datePublished","dateModified"):
+        try:
+            dt=datetime.fromisoformat(art[key].replace("Z","+00:00"))
+            if dt.utcoffset() is None: raise ValueError("timezone missing")
+            dates.append(dt)
+        except (KeyError,ValueError,TypeError): issues.add(f"{path}: invalid {key}")
+    if len(dates)==2 and dates[1]<dates[0]:issues.add(f"{path}: modified before published")
+    if not art.get("author",{}).get("url"):issues.add(f"{path}: author URL missing")
+    pub=art.get("publisher",{}).get("@id")
+    if not any(n.get("@id")==pub and n.get("@type")=="Organization" and n.get("name") and n.get("url") and n.get("logo") for n in nodes):issues.add(f"{path}: publisher identity unresolved")
+    imgs=art.get("image",[])
+    if len(imgs)!=3 or len(set(imgs))!=3:issues.add(f"{path}: image variants missing")
+    for image,dims in zip(imgs,[(1200,675),(1200,900),(1200,1200)]):
+        u=urlsplit(image);f=file_for(u.path)
+        if u.netloc!="floy.pro" or not f.is_file():issues.add(f"{path}: missing local schema image");continue
+        with f.open("rb") as stream:header=stream.read(24)
+        if len(header)!=24 or header[:8]!=b"\x89PNG\r\n\x1a\n" or struct.unpack(">II",header[16:24])!=dims:issues.add(f"{path}: invalid PNG dimensions")
+    if imgs and not any(h==urlsplit(imgs[0]).path for h in pages[path].links):issues.add(f"{path}: schema cover not visible in HTML")
 report={"pages":len(paths),"blog_articles":sum(p.startswith("/blog/") and p!="/blog/" for p in paths),"links_and_assets_inspected":sum(len(p.links) for p in pages.values()),"findings":sorted(issues)}
 print(json.dumps(report,ensure_ascii=False,indent=2))
 if os.environ.get("GITHUB_STEP_SUMMARY"):
