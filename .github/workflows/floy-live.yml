@@ -6,6 +6,12 @@ on:
       - 'scripts/floy_live_audit.py'
       - '.github/workflows/floy-live.yml'
   workflow_dispatch:
+    inputs:
+      indexing:
+        description: Expected production indexing mode
+        type: choice
+        options: [disabled, enabled]
+        default: disabled
 permissions:
   contents: read
 jobs:
@@ -14,6 +20,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Verify live domain, sitemap, metadata and redirects
+        env:
+          FLOY_INDEXING: ${{ inputs.indexing || 'disabled' }}
         run: python3 scripts/floy_live_audit.py
       - uses: actions/upload-artifact@v4
         if: always()
