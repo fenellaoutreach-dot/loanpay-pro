@@ -68,6 +68,8 @@ def transform_html(s, rel):
     if rel == Path("contact/index.html"):
         contact_main = '<main id="main" class="wrap main"><article class="article"><h2>Écrivez à Floy Finance</h2><p>Questions sur les outils, signalements d’erreurs, suggestions éditoriales ou demandes de partenariat : <a href="mailto:contact@floy.pro">contact@floy.pro</a>.</p><p><a href="mailto:contact@floy.pro">Envoyer un e-mail</a></p><p>Ne transmettez pas de coordonnées bancaires, de mots de passe ou de documents financiers confidentiels.</p><p><a href="/privacy/">Confidentialité</a> · <a href="/">Retour aux outils</a></p></article></main>'
         s = re.sub(r'<main\b[^>]*>[\s\S]*?</main>', lambda _: contact_main, s, count=1)
+    # Emphasize the visible business email consistently without changing mailto or schema.
+    s = re.sub(r'(<a\b[^>]*href=["\x27]mailto:contact@floy\.pro["\x27][^>]*>)\s*contact@floy\.pro\s*(</a>)', r'\1<strong style="font-weight:700">contact@floy.pro</strong>\2', s, flags=re.I)
     # Replace old graph identities in inline scripts and align all preview canonicals.
     return s
 
@@ -146,6 +148,9 @@ def build():
         if p.canon!=[BASE+path]: issues.append(f"{path}: canonical {p.canon}")
         if path in ("/", "/contact/", "/privacy/") and "mailto:contact@floy.pro" not in s:
             issues.append(f"{path}: missing verified contact email")
+        for link in re.findall(r'<a\b[^>]*href=["\x27]mailto:contact@floy\.pro["\x27][^>]*>([\s\S]*?)</a>',s,re.I):
+            if re.sub(r'<[^>]+>','',link).strip().lower()=="contact@floy.pro" and not re.search(r'<strong\b[^>]*>',link,re.I):
+                issues.append(f"{path}: visible email not bold")
         if path == "/" and not re.search(r'"email"\s*:\s*"contact@floy\.pro"',s):
             issues.append("homepage Organization email missing")
         if "adresse en cours de configuration" in s or "Contact en cours de configuration" in s:
