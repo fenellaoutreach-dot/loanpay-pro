@@ -7,6 +7,7 @@ from concurrent.futures import ThreadPoolExecutor
 import xml.etree.ElementTree as ET
 import os,json,sys
 BASE="https://floy.pro"
+INDEXING_ENABLED=os.getenv("FLOY_INDEXING","disabled").lower()=="enabled"
 class Page(HTMLParser):
     def __init__(self,body):
         super().__init__();self.canonical=[];self.robots=[];self.h1=0;self.lang="";self.feed(body)
@@ -28,13 +29,16 @@ def check(url):
         if status!=200 or final!=url:findings.append(f"HTTP {status} final {final}")
         if p.canonical!=[url]:findings.append(f"canonical {p.canonical}")
         if p.h1!=1 or p.lang!="fr":findings.append(f"H1/language {p.h1}/{p.lang}")
-        if "noindex" not in h.get("x-robots-tag","").lower() or not any("noindex" in x.lower() for x in p.robots):findings.append("expected preview noindex protection missing")
+        header_noindex="noindex" in h.get("x-robots-tag","").lower()
+        meta_noindex=any("noindex" in x.lower() for x in p.robots)
+        if INDEXING_ENABLED and (header_noindex or meta_noindex):findings.append("unexpected noindex on production")
+        if not INDEXING_ENABLED and not (header_noindex and meta_noindex):findings.append("expected preview noindex protection missing")
         if "Nous ne sommes pas un prêteur" in body:findings.append("legacy tagline")
         if "https://loanpay.pro/" in body:findings.append("legacy domain")
     except Exception as e:findings.append(str(e))
     return {"url":url,"findings":findings}
 def main():
-    report={"site":BASE,"indexing_mode":"preview_noindex","findings":[],"pages":[],"redirects":[]}
+    report={"site":BASE,"indexing_mode":"production_index" if INDEXING_ENABLED else "preview_noindex","findings":[],"pages":[],"redirects":[]}
     try:
         status,_,_,xml=get(BASE+"/sitemap.xml")
         assert status==200,f"sitemap HTTP {status}"
@@ -48,8 +52,8 @@ def main():
     except Exception as e:report["findings"].append(str(e))
     for endpoint in ["http://floy.pro/blog/","https://www.floy.pro/blog/","https://floy-finance.pages.dev/blog/"]:
         try:
-            status,final,_,_=get(endpoint)
-            report["redirects"].append({"source":endpoint,"status":status,"final":final,"canonical_target":final==BASE+"/blog/"})
+            status,final,headers,_=get(endpoint)
+            report["redirects"].append({"source":endpoint,"status":status,"final":final,"canonical_target":final==BASE+"/blog/","x_robots_tag":next((v for k,v in headers.items() if k.lower()=="x-robots-tag"),"")})
         except Exception as e:report["redirects"].append({"source":endpoint,"error":str(e)})
     failed=[p for p in report["pages"] if p["findings"]]
     print(json.dumps(report,ensure_ascii=False,indent=2))
