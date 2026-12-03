@@ -1,0 +1,37 @@
+# Floy Finance
+
+> Floy Finance est un site francophone de guides et de simulateurs financiers pour les particuliers et les indépendants en France. Il couvre le budget, la banque, l’épargne, le crédit, le logement, les impôts et l’activité indépendante.
+
+Les guides expliquent les démarches et les calculs à l’aide d’exemples. Les simulateurs produisent des estimations à partir d’hypothèses indiquées sur leurs pages. Pour un taux, un plafond, une condition d’éligibilité ou un délai, consultez la page correspondante et vérifiez sa date et les références officielles avant de citer un chiffre. Les résultats n’engagent ni un prêteur ni une administration.
+
+## Points d’entrée
+
+- [Accueil](https://floy.pro/): Présentation de Floy Finance et accès aux outils.
+- [Guides financiers](https://floy.pro/guides/): Répertoire des dossiers pratiques sur les finances personnelles, le logement, l’emploi et la fiscalité.
+- [Blog](https://floy.pro/blog/): Articles datés sur les démarches, les frais et l’actualité financière française.
+- [Plan du site](https://floy.pro/sitemap.xml): Liste XML des URL canoniques, mise à jour lors de la publication de nouveaux contenus.
+
+## Guides de référence
+
+- [Comprendre le salaire brut et net](https://floy.pro/guides/comprendre-salaire-brut-net/): Repères pour lire une estimation de salaire.
+- [Comprendre l’impôt sur le revenu](https://floy.pro/guides/comprendre-impot-revenu/): Présentation du barème et des éléments qui influent sur le calcul.
+- [Préparer un achat immobilier et ses frais](https://floy.pro/guides/budget-achat-frais-notaire/): Dépenses à intégrer au budget au-delà du prix du bien.
+- [Prévoir les cotisations en micro-entreprise](https://floy.pro/guides/micro-entrepreneur-budget-cotisations/): Préparer un budget à partir du chiffre d’affaires et des cotisations.
+- [Comprendre les intérêts du Livret A](https://floy.pro/guides/livret-a-calcul-interets/): Principes de calcul, notamment la règle des quinzaines.
+- [Saisir le médiateur bancaire](https://floy.pro/blog/reclamation-banque-saisir-mediateur/): Réclamation préalable, délais et pièces à réunir.
+
+## Simulateurs
+
+- [Budget personnel](https://floy.pro/budget-planner/): Comparer revenus et dépenses et estimer le solde.
+- [Salaire brut-net](https://floy.pro/salaire-brut-net/): Estimer un salaire net dans le contexte français.
+- [Impôt sur le revenu en France](https://floy.pro/impot-revenu-france/): Estimation selon les paramètres proposés.
+- [Crédit immobilier](https://floy.pro/mortgage-calculator/): Explorer la mensualité et le coût du crédit selon les hypothèses choisies.
+- [Frais de notaire](https://floy.pro/frais-de-notaire/): Estimation des frais d’acquisition immobilière.
+- [Livret A](https://floy.pro/livret-a/): Estimation des intérêts d’épargne.
+- [Micro-entrepreneur](https://floy.pro/micro-entrepreneur/): Estimation des cotisations et du montant restant selon l’activité.
+
+## Édition et contact
+
+- [Méthodologie](https://floy.pro/methodology/): Hypothèses de calcul, sources et limites des outils.
+- [À propos](https://floy.pro/about/): Identité et périmètre du site.
+- [Contact](https://floy.pro/contact/): Poser une question sur le site ou signaler une erreur.

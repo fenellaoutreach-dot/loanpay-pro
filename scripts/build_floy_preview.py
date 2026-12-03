@@ -132,6 +132,7 @@ def build():
     paths.extend(blog_paths)
     ET.register_namespace("",NS[1:-1])
     sitemap.write(OUT/"sitemap.xml",encoding="utf-8",xml_declaration=True)
+    shutil.copyfile(ROOT / "scripts" / "floy_llms.txt", OUT / "llms.txt")
     (OUT/"robots.txt").write_text("User-agent: *\nAllow: /\nSitemap: "+BASE+"/sitemap.xml\n",encoding="utf-8")
     headers=(ROOT/"_headers").read_text(encoding="utf-8")
     headers = headers.rstrip() + "\n"
