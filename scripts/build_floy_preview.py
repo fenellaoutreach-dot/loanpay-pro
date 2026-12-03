@@ -3,6 +3,7 @@
 from pathlib import Path
 from html.parser import HTMLParser
 import json
+import os
 import re
 import shutil
 import urllib.parse as url
@@ -18,7 +19,9 @@ NS = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
 SUPPORT = re.compile(r'<aside\b[^>]*(?:class="support-strip"|id="support-nudge")[^>]*>[\s\S]*?</aside>', re.I)
 SUPPORT_LINK = re.compile(r'(?: · )?<a\b[^>]*href=["\x27](?:(?:https://loanpay\.pro|https://floy\.pro)?/support/?|(?:\.\./)+support/?|support/?(?:index\.html)?)["\x27][^>]*>[\s\S]*?</a>', re.I)
 MAIL_LINK = re.compile(r'<a\b[^>]*href=["\x27]mailto:contact@loanpay\.pro["\x27][^>]*>[\s\S]*?</a>', re.I)
+INDEXING_ENABLED = os.environ.get("FLOY_INDEXING", "disabled").lower() == "enabled"
 NOINDEX = '<meta name="robots" content="noindex,follow">'
+INDEX = '<meta name="robots" content="index,follow,max-image-preview:large">'
 EMAIL = "contact@floy.pro"
 LOGO = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256"><title>Floy Finance</title><rect width="256" height="256" rx="56" fill="#5942cb"/><g fill="none" stroke="#fff" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"><path d="M75 195V60h112M75 120h83"/><path d="m137 195 45-45m-30 0h30v30"/></g></svg>'
 
@@ -40,7 +43,8 @@ def transform_html(s, rel):
     # Remove possible legacy ownership/analytics/ads integrations from the preview.
     s = re.sub(r'<script\b[^>]*src=["\x27][^"\x27]*(?:googletagmanager|googlesyndication|google-analytics)[^"\x27]*["\x27][^>]*>[\s\S]*?</script>', '', s, flags=re.I)
     s = re.sub(r'<meta\b[^>]*name=["\x27]robots["\x27][^>]*>', '', s, flags=re.I)
-    s = re.sub(r'</head>', NOINDEX + '</head>', s, count=1, flags=re.I)
+    robots_meta = INDEX if INDEXING_ENABLED and rel != Path('404.html') else NOINDEX
+    s = re.sub(r'</head>', robots_meta + '</head>', s, count=1, flags=re.I)
     s = re.sub(r'(<kbd>)86 outils(</kbd>)', r'\g<1>96 outils\2', s)
     if rel == Path("index.html"):
         s = s.replace('Floy.pro — Calculateurs financiers gratuits en français', 'Floy Finance — Calculateurs financiers gratuits en français')
@@ -109,6 +113,10 @@ def build():
         if loc.text==OLD+"/support/": sitemap.getroot().remove(element)
         else: loc.text=loc.text.replace(OLD,BASE)
     blog_paths = build_blog(OUT, BASE)
+    if INDEXING_ENABLED:
+        for path in blog_paths:
+            f = OUT / path.lstrip("/") / "index.html"
+            f.write_text(f.read_text(encoding="utf-8").replace(NOINDEX, INDEX), encoding="utf-8")
     for path in blog_paths:
         element = ET.SubElement(sitemap.getroot(), NS+"url")
         ET.SubElement(element, NS+"loc").text = BASE+path
@@ -117,7 +125,11 @@ def build():
     sitemap.write(OUT/"sitemap.xml",encoding="utf-8",xml_declaration=True)
     (OUT/"robots.txt").write_text("User-agent: *\nAllow: /\nSitemap: "+BASE+"/sitemap.xml\n",encoding="utf-8")
     headers=(ROOT/"_headers").read_text(encoding="utf-8")
-    (OUT/"_headers").write_text(headers.rstrip()+"\n  X-Robots-Tag: noindex, nofollow\n",encoding="utf-8")
+    headers = headers.rstrip() + "\n"
+    if not INDEXING_ENABLED:
+        headers += "/*\n  X-Robots-Tag: noindex, nofollow\n"
+    headers += "\nhttps://:project.pages.dev/*\n  X-Robots-Tag: noindex\n\nhttps://:version.:project.pages.dev/*\n  X-Robots-Tag: noindex\n\n/404.html\n  X-Robots-Tag: noindex\n"
+    (OUT/"_headers").write_text(headers, encoding="utf-8")
     # Basic all-page verification; separate from the editorial and browser audits.
     issues=[]
     for path in paths:
@@ -135,7 +147,8 @@ def build():
             if len(re.findall(r'<a\b[^>]*href=["\x27]/contact/["\x27]',footer,re.I))>1:
                 issues.append(f"{path}: duplicate footer contact links")
         if p.lang!="fr" or p.h1!=1: issues.append(f"{path}: lang/H1 {p.lang}/{p.h1}")
-        if not any("noindex" in x for x in p.robots): issues.append(f"{path}: missing noindex")
+        if len(p.robots) != 1 or ("noindex" in p.robots[0]) == INDEXING_ENABLED:
+            issues.append(f"{path}: wrong robots directive for release mode")
         if any(url.urlsplit(url.urljoin(BASE+path,h)).path.rstrip("/")=="/support" for h in p.links): issues.append(f"{path}: support link")
         if re.search(r'loanpay\.pro',s,re.I): issues.append(f"{path}: old domain")
         if re.search(r"Nous ne sommes pas un pr[êe]teur\s*\.",s,re.I): issues.append(f"{path}: legacy lender tagline")
@@ -143,7 +156,7 @@ def build():
             try: json.loads(j)
             except ValueError as e: issues.append(f"{path}: JSON-LD {e}")
     guides=sum(p.startswith("/guides/") and p!="/guides/" for p in paths)
-    report={"preview_only":True,"pages":len(paths),"guides":guides,"issues":issues,"production_authorized":False}
+    report={"preview_only":not INDEXING_ENABLED,"pages":len(paths),"guides":guides,"issues":issues,"indexing_enabled":INDEXING_ENABLED}
     print(json.dumps(report,ensure_ascii=False,indent=2))
     if issues: raise SystemExit(1)
 
