@@ -29,7 +29,7 @@ def graph(base,path,title,desc,article=False):
         stamp, _ = publication(slug)
         org = {"@type":"Organization","@id":base+"/#organization","name":"Floy Finance","url":base+"/","logo":{"@type":"ImageObject","url":base+"/logo.svg"},"email":"contact@floy.pro"}
         nodes.append(org)
-        nodes.append({"@type":"Article","@id":base+path+"#article","headline":title,"description":desc,"datePublished":stamp,"dateModified":stamp,"inLanguage":"fr","mainEntityOfPage":{"@id":base+path+"#webpage"},"image":[base+x for x in cover_paths(slug)],"author":{"@type":"Organization","@id":org["@id"],"name":org["name"],"url":base+"/about/"},"publisher":{"@id":org["@id"]}})
+        nodes.append({"@type":"Article","@id":base+path+"#article","headline":title,"description":desc,"datePublished":stamp,"dateModified":stamp,"inLanguage":"fr","mainEntityOfPage":{"@id":base+path+"#webpage"},"image":[base+x for x in cover_paths(slug)],"author":{"@id":org["@id"]},"publisher":{"@id":org["@id"]}})
     return json.dumps({"@context":"https://schema.org","@graph":nodes},ensure_ascii=False).replace("<","\\u003c")
 def head(base,path,title,desc,article=False):
     image_meta = ""
