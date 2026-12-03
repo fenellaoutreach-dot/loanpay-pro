@@ -19,6 +19,16 @@ jobs:
         run: node scripts/france-calculation-test.cjs
       - name: Audit all generated internal links and metadata
         run: python3 scripts/audit_floy.py
+      - name: Test indexing-enabled release without deploying it
+        env:
+          FLOY_INDEXING: enabled
+        run: |
+          python3 scripts/build_floy_preview.py
+          python3 scripts/audit_floy.py
+          grep -F 'https://:project.pages.dev/*' dist-floy/_headers
+          grep -F 'https://:version.:project.pages.dev/*' dist-floy/_headers
+      - name: Restore protected preview artifact
+        run: python3 scripts/build_floy_preview.py
       - uses: actions/upload-artifact@v4
         with:
           name: floy-finance-preview
