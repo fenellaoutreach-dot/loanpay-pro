@@ -38,6 +38,11 @@ def transform_html(s, rel):
     s = SUPPORT_LINK.sub("", SUPPORT.sub("", s))
     s = re.sub(r'<meta\b[^>]*(?:google-site-verification|google-adsense-account)[^>]*>', '', s, flags=re.I)
     s = brand(s)
+    # The search icon remains visible when the mobile layout hides the text.
+    s = s.replace(
+        '<a class="ws-search" href="/#tools">',
+        '<a class="ws-search" href="/#tools" aria-label="Rechercher un outil financier">',
+    )
     s = s.replace('app.js?v=20261130-fr2', 'app.js?v=20261204-breadcrumbs')
     s = re.sub(r"\s*Nous ne sommes pas un pr[êe]teur\s*\.", "", s, flags=re.I)
     s = s.replace("Les contributions facultatives soutiennent le projet indépendant, pas une demande de prêt ou un investissement.", "")
