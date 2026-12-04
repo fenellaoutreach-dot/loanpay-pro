@@ -7,6 +7,7 @@ import hashlib
 
 # Topic-specific pictograms, in a 240 by 240 coordinate system.
 ART = {
+"baisse-revenus-ajuster-prelevement-source": ("Document fiscal illustrant une demande d’ajustement du prélèvement à la source", "doc"),
 "degat-des-eaux-locataire-declaration-assurance": ("Immeuble résidentiel illustrant un dégât des eaux en location", "building"),
 "reconstituer-epargne-precaution-apres-imprevu": ("Portefeuille et flèche pour la remise à niveau de l’épargne de précaution", "wallet"),
 "reclamation-banque-saisir-mediateur": ("Document de réclamation et horloge pour les délais de médiation bancaire", "clock"),
