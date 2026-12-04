@@ -73,18 +73,116 @@ def transform_html(s, rel):
     # Replace old graph identities in inline scripts and align all preview canonicals.
     return s
 
+
+BREADCRUMB_SECTIONS = {
+    "/personal-finance/": "Finances personnelles",
+    "/banking/": "Banques",
+    "/payments/": "Paiements",
+    "/lending/": "Prêts et crédit",
+    "/investing/": "Investissements",
+    "/crypto/": "Crypto et DeFi",
+    "/insurance/": "Assurances",
+    "/business/": "Comptabilité et fiscalité",
+    "/compliance/": "Conformité",
+    "/real-estate/": "Immobilier",
+    "/guides/": "Guides financiers",
+    "/blog/": "Blog",
+}
+JSON_LD = re.compile(
+    r'<script\b[^>]*type=["\x27]application/ld\+json["\x27][^>]*>([\s\S]*?)</script>',
+    re.I,
+)
+
+def schema_nodes(content):
+    for match in JSON_LD.finditer(content):
+        data = json.loads(match[1])
+        yield from data if isinstance(data, list) else data.get("@graph", [data])
+
+def breadcrumb_lists(content):
+    for node in schema_nodes(content):
+        types = node.get("@type")
+        if types == "BreadcrumbList" or isinstance(types, list) and "BreadcrumbList" in types:
+            yield node
+
+def add_breadcrumb(content, path, page):
+    if path == "/" or any(breadcrumb_lists(content)):
+        return content
+
+    heading = " ".join("".join(page.heading).split())
+    if not heading:
+        raise ValueError("missing heading for breadcrumb")
+    canonical = BASE + path
+    trail = [("Accueil", BASE + "/")]
+    if path not in BREADCRUMB_SECTIONS:
+        for href in (*page.breadcrumb_links, *page.active_links):
+            target = url.urlsplit(url.urljoin(canonical, href))
+            if target.netloc == url.urlsplit(BASE).netloc and target.path in BREADCRUMB_SECTIONS:
+                trail.append((BREADCRUMB_SECTIONS[target.path], BASE + target.path))
+                break
+    trail.append((heading, canonical))
+    breadcrumb = {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        "@id": canonical + "#breadcrumb",
+        "itemListElement": [
+            {"@type": "ListItem", "position": position, "name": name, "item": item}
+            for position, (name, item) in enumerate(trail, 1)
+        ],
+    }
+    payload = json.dumps(breadcrumb, ensure_ascii=False).replace("<", "\\u003c")
+    markup = f'<script type="application/ld+json">{payload}</script>'
+    return re.sub(r"</head>", lambda match: markup + match[0], content, count=1, flags=re.I)
+
+def check_breadcrumbs(content, path):
+    lists = list(breadcrumb_lists(content))
+    if path != "/" and not lists:
+        raise ValueError("missing BreadcrumbList")
+    for breadcrumb in lists:
+        items = breadcrumb.get("itemListElement")
+        if not isinstance(items, list) or len(items) < 2:
+            raise ValueError("BreadcrumbList needs at least two itemListElement entries")
+        for position, item in enumerate(items, 1):
+            if (
+                not isinstance(item, dict)
+                or item.get("@type") != "ListItem"
+                or item.get("position") != position
+                or not isinstance(item.get("name"), str)
+                or not item["name"].strip()
+                or (position < len(items) and not item.get("item"))
+            ):
+                raise ValueError(f"invalid breadcrumb ListItem at position {position}")
+
 class Page(HTMLParser):
     def __init__(self, content):
         super().__init__()
         self.canon=[]; self.h1=0; self.lang=None; self.robots=[]; self.links=[]
+        self.heading = []
+        self.reading_heading = False
+        self.breadcrumb_links = []
+        self.active_links = []
         self.feed(content)
     def handle_starttag(self, tag, attrs):
         a=dict(attrs)
         if tag=="html": self.lang=a.get("lang")
-        if tag=="h1": self.h1+=1
+        if tag=="h1":
+            self.h1 += 1
+            self.reading_heading = True
         if tag=="link" and a.get("rel")=="canonical": self.canon.append(a.get("href"))
         if tag=="meta" and a.get("name")=="robots": self.robots.append(a.get("content",""))
-        if tag=="a" and a.get("href"): self.links.append(a["href"])
+        if tag=="a" and a.get("href"):
+            href = a["href"]
+            self.links.append(href)
+            classes = (a.get("class") or "").split()
+            if "crumb" in classes:
+                self.breadcrumb_links.append(href)
+            if "side-link" in classes and "active" in classes:
+                self.active_links.append(href)
+    def handle_endtag(self, tag):
+        if tag == "h1":
+            self.reading_heading = False
+    def handle_data(self, data):
+        if self.reading_heading:
+            self.heading.append(data)
 
 def build():
     if OUT.exists(): shutil.rmtree(OUT)
@@ -165,9 +263,13 @@ def build():
         if any(url.urlsplit(url.urljoin(BASE+path,h)).path.rstrip("/")=="/support" for h in p.links): issues.append(f"{path}: support link")
         if re.search(r'loanpay\.pro',s,re.I): issues.append(f"{path}: old domain")
         if re.search(r"Nous ne sommes pas un pr[êe]teur\s*\.",s,re.I): issues.append(f"{path}: legacy lender tagline")
-        for j in re.findall(r'<script\b[^>]*type=["\x27]application/ld\+json["\x27][^>]*>([\s\S]*?)</script>',s,re.I):
-            try: json.loads(j)
-            except ValueError as e: issues.append(f"{path}: JSON-LD {e}")
+        try:
+            with_breadcrumb = add_breadcrumb(s, path, p)
+            check_breadcrumbs(with_breadcrumb, path)
+            if with_breadcrumb != s:
+                (OUT / rel).write_text(with_breadcrumb, encoding="utf-8")
+        except ValueError as e:
+            issues.append(f"{path}: JSON-LD {e}")
     guides=sum(p.startswith("/guides/") and p!="/guides/" for p in paths)
     report={"preview_only":not INDEXING_ENABLED,"pages":len(paths),"guides":guides,"issues":issues,"indexing_enabled":INDEXING_ENABLED}
     print(json.dumps(report,ensure_ascii=False,indent=2))
