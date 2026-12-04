@@ -43,8 +43,10 @@ if(typeof document!=='undefined')document.addEventListener('DOMContentLoaded',()
     if(parent)trail.push({name:categories[parent],item:new URL(parent,root).href});
     trail.push({name:heading,item:canonical});
     const crumbs={'@type':'BreadcrumbList','@id':canonical+'#breadcrumb',itemListElement:trail.map((x,i)=>({'@type':'ListItem',position:i+1,...x}))};
-    page.breadcrumb={'@id':crumbs['@id']};
-    if(!has('BreadcrumbList'))graph.push(crumbs);
+    if(!has('BreadcrumbList')){
+      page.breadcrumb={'@id':crumbs['@id']};
+      graph.push(crumbs);
+    }
     if(!has('WebPage')&&!has('CollectionPage')&&!has('AboutPage')&&!has('ContactPage'))graph.push(page);
     // Calculators use WebPage and BreadcrumbList; no invented software reviews or ratings.
   }

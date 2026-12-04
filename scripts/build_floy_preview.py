@@ -38,6 +38,7 @@ def transform_html(s, rel):
     s = SUPPORT_LINK.sub("", SUPPORT.sub("", s))
     s = re.sub(r'<meta\b[^>]*(?:google-site-verification|google-adsense-account)[^>]*>', '', s, flags=re.I)
     s = brand(s)
+    s = s.replace('app.js?v=20261130-fr2', 'app.js?v=20261204-breadcrumbs')
     s = re.sub(r"\s*Nous ne sommes pas un pr[êe]teur\s*\.", "", s, flags=re.I)
     s = s.replace("Les contributions facultatives soutiennent le projet indépendant, pas une demande de prêt ou un investissement.", "")
     # Remove possible legacy ownership/analytics/ads integrations from the preview.
@@ -93,25 +94,46 @@ JSON_LD = re.compile(
     re.I,
 )
 
+def graph_nodes(data):
+    return data if isinstance(data, list) else data.get("@graph", [data])
+
 def schema_nodes(content):
     for match in JSON_LD.finditer(content):
-        data = json.loads(match[1])
-        yield from data if isinstance(data, list) else data.get("@graph", [data])
+        yield from graph_nodes(json.loads(match[1]))
+
+def is_breadcrumb(node):
+    types = node.get("@type")
+    return types == "BreadcrumbList" or isinstance(types, list) and "BreadcrumbList" in types
 
 def breadcrumb_lists(content):
-    for node in schema_nodes(content):
-        types = node.get("@type")
-        if types == "BreadcrumbList" or isinstance(types, list) and "BreadcrumbList" in types:
-            yield node
+    return (node for node in schema_nodes(content) if is_breadcrumb(node))
 
 def add_breadcrumb(content, path, page):
-    if path == "/" or any(breadcrumb_lists(content)):
+    if path == "/":
         return content
+
+    canonical = BASE + path
+    existing = list(breadcrumb_lists(content))
+    if existing:
+        if len(existing) != 1 or existing[0].get("@id"):
+            return content
+
+        # Keep references valid for visitors still running the previous app.js.
+        def identify_breadcrumb(match):
+            data = json.loads(match[1])
+            for node in graph_nodes(data):
+                if is_breadcrumb(node):
+                    node["@id"] = canonical + "#breadcrumb"
+                    payload = json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")
+                    start, end = match.span(1)
+                    return content[match.start():start] + payload + content[end:match.end()]
+            return match[0]
+
+        return JSON_LD.sub(identify_breadcrumb, content)
 
     heading = " ".join("".join(page.heading).split())
     if not heading:
         raise ValueError("missing heading for breadcrumb")
-    canonical = BASE + path
     trail = [("Accueil", BASE + "/")]
     if path not in BREADCRUMB_SECTIONS:
         for href in (*page.breadcrumb_links, *page.active_links):
