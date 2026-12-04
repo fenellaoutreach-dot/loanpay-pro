@@ -7,6 +7,7 @@ import hashlib
 
 # Topic-specific pictograms, in a 240 by 240 coordinate system.
 ART = {
+"facture-regularisation-electricite-mensualites-budget": ("Éclair et document illustrant la régularisation d’une facture d’électricité", "energy"),
 "depot-garantie-restitution-retenues-retard": ("Immeuble illustrant la restitution du dépôt de garantie locatif", "building"),
 "achat-en-ligne-retractation-frais-retour-remboursement": ("Récapitulatif de commande et horloge illustrant le délai de retour", "clock"),
 "micro-entrepreneur-declarer-zero-urssaf": ("Document et horloge illustrant une échéance de déclaration à l’Urssaf", "clock"),
