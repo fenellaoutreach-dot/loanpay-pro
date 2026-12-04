@@ -7,6 +7,7 @@ import hashlib
 
 # Topic-specific pictograms, in a 240 by 240 coordinate system.
 ART = {
+"resiliation-box-internet-sans-engagement-facture": ("Box internet et ondes Wi-Fi", "router"),
 "compte-joint-separation-fermeture-refus": ("Carte bancaire illustrant la gestion du compte joint après une séparation", "bank"),
 "facture-regularisation-electricite-mensualites-budget": ("Éclair et document illustrant la régularisation d’une facture d’électricité", "energy"),
 "depot-garantie-restitution-retenues-retard": ("Immeuble illustrant la restitution du dépôt de garantie locatif", "building"),
@@ -90,6 +91,16 @@ def draw_cover(file,slug,kind,w,h):
         for x in (86,120,154):
             for y in (112,139,164):dot(x,y,4,ink)
         ring(154,139,13,ink,3)
+    elif kind=="router":
+        rect(49,129,191,164,pale,5)
+        for x in (65,81,97):
+            dot(x,146,3,ink)
+        line(162,146,176,146,ink,3)
+        for radius in (25,43,61):
+            arc = [(120+radius*math.cos(angle),113-radius*math.sin(angle))
+                   for angle in (math.pi/4+i*math.pi/32 for i in range(17))]
+            poly(arc,ink,5)
+        dot(120,113,4,pale)
     elif kind=="bank":
         rect(48,76,192,160,pale);line(50,100,190,100);rect(66,118,91,137,ink,3)
         poly([(121,135),(138,149),(169,117)],ink,6)
