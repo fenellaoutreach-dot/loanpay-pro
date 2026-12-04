@@ -7,6 +7,7 @@ import hashlib
 
 # Topic-specific pictograms, in a 240 by 240 coordinate system.
 ART = {
+"compte-a-terme-retrait-anticipe-calcul-interets": ("Document et horloge représentant l’échéance d’un dépôt à terme", "clock"),
 "resiliation-box-internet-sans-engagement-facture": ("Box internet et ondes Wi-Fi", "router"),
 "compte-joint-separation-fermeture-refus": ("Carte bancaire illustrant la gestion du compte joint après une séparation", "bank"),
 "facture-regularisation-electricite-mensualites-budget": ("Éclair et document illustrant la régularisation d’une facture d’électricité", "energy"),
