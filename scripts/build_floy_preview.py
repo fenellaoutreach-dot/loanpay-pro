@@ -53,6 +53,17 @@ def transform_html(s, rel):
     s = re.sub(r'</head>', robots_meta + '</head>', s, count=1, flags=re.I)
     s = re.sub(r'(<kbd>)86 outils(</kbd>)', r'\g<1>96 outils\2', s)
     if rel == Path("index.html"):
+        # Keep both homepage styles in cascade order without a network round trip.
+        def inline_home_styles(match):
+            filename = match[1]
+            css = brand((ROOT / filename).read_text(encoding="utf-8"))
+            return f'<style data-source="{filename}">{css}</style>'
+
+        s = re.sub(
+            r'<link href="\./((?:style|workspace)\.css)(?:\?[^"]*)?" rel="stylesheet"\s*/?>',
+            inline_home_styles,
+            s,
+        )
         s = s.replace('Floy.pro — Calculateurs financiers gratuits en français', 'Floy Finance — Calculateurs financiers gratuits en français')
         s = s.replace('"name":"Floy.pro"', '"name":"Floy Finance"')
     if rel == Path("about/index.html"):
