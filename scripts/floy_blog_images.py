@@ -7,6 +7,7 @@ import hashlib
 
 # Topic-specific pictograms, in a 240 by 240 coordinate system.
 ART = {
+"micro-entreprise-cfe-premiere-declaration-1447-c": ("Formulaire illustrant la déclaration initiale de CFE", "doc"),
 "quittance-loyer-gratuite-paiement-partiel": ("Document représentant une quittance de loyer", "doc"),
 "credit-impot-jardinage-plafond-facture": ("Document illustrant la facture de jardinage et le crédit d’impôt", "doc"),
 "assurance-auto-malus-accident-responsabilite-partagee": ("Voiture et bouclier représentant le malus d’assurance automobile", "car"),
