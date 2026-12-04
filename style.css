@@ -11,3 +11,13 @@
 
 /* Temporary site-wide suspension of voluntary contributions. */
 html body a[href="/support/"],html body a[href="/support"],html body a[href="https://loanpay.pro/support/"],html body .ws-support,html body .ws-support-top,html body .ws-hero-support,html body .support-strip,html body .support-nudge,html body .support-nav{display:none!important}
+
+/* Keep homepage actions legible and inline links recognizable without color. */
+html[data-theme=dark] body.home .primary-action {
+  color: #241d3c;
+}
+
+body.home .article p a {
+  text-decoration: underline;
+  text-underline-offset: .15em;
+}
