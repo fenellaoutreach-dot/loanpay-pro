@@ -7,6 +7,7 @@ import hashlib
 
 # Topic-specific pictograms, in a 240 by 240 coordinate system.
 ART = {
+"quittance-loyer-gratuite-paiement-partiel": ("Document représentant une quittance de loyer", "doc"),
 "credit-impot-jardinage-plafond-facture": ("Document illustrant la facture de jardinage et le crédit d’impôt", "doc"),
 "assurance-auto-malus-accident-responsabilite-partagee": ("Voiture et bouclier représentant le malus d’assurance automobile", "car"),
 "compte-a-terme-retrait-anticipe-calcul-interets": ("Document et horloge représentant l’échéance d’un dépôt à terme", "clock"),
