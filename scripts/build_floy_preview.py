@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Build a non-indexable Floy Finance preview from the existing static site."""
 from pathlib import Path
+from html import escape
 from html.parser import HTMLParser
 import json
 import os
@@ -9,6 +10,7 @@ import shutil
 import urllib.parse as url
 import xml.etree.ElementTree as ET
 from floy_blog import build_blog
+from floy_tool_examples import EXAMPLES, REFERENCES
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "dist-floy"
@@ -87,6 +89,21 @@ def transform_html(s, rel):
         s = re.sub(r'<main\b[^>]*>[\s\S]*?</main>', lambda _: contact_main, s, count=1)
     # Emphasize the visible business email consistently without changing mailto or schema.
     s = re.sub(r'(<a\b[^>]*href=["\x27]mailto:contact@floy\.pro["\x27][^>]*>)\s*contact@floy\.pro\s*(</a>)', r'\1<strong style="font-weight:700">contact@floy.pro</strong>\2', s, flags=re.I)
+    slug = rel.parent.name
+    if rel == Path(slug) / "index.html" and slug in EXAMPLES:
+        heading = '<h2>Fonctionnement de cet outil</h2>'
+        section = re.compile('(' + re.escape(heading) + r'[\s\S]*?)(</section>)')
+        example, interpretation = EXAMPLES[slug]
+        detail = (
+            '<h3>Exemple chiffré</h3><p>' + escape(example) + '</p>'
+            '<h3>Lire le résultat</h3><p>' + escape(interpretation) + '</p>'
+        )
+        if slug in REFERENCES:
+            link, label = REFERENCES[slug]
+            detail += f'<p><a href="{escape(link, quote=True)}">{escape(label)}</a></p>'
+        s, replacements = section.subn(lambda match: match[1] + detail + match[2], s)
+        if replacements != 1:
+            raise ValueError(f"Expected one calculator methodology section on {rel}")
     # Replace old graph identities in inline scripts and align all preview canonicals.
     return s
 
