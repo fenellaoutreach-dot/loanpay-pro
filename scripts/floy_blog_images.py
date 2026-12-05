@@ -7,6 +7,7 @@ import hashlib
 
 # Topic-specific pictograms, in a 240 by 240 coordinate system.
 ART = {
+"teom-locataire-frais-gestion-regularisation": ("Document illustrant le décompte de la taxe sur les ordures ménagères", "doc"),
 "titres-restaurant-frais-reels-repas-salarie": ("Document illustrant le décompte des frais de repas", "doc"),
 "transfert-pea-anciennete-frais-lignes": ("Document illustrant le bordereau de transfert du PEA", "doc"),
 "assurance-habitation-demenagement-deux-logements": ("Immeuble illustrant l’assurance habitation lors d’un déménagement", "building"),
