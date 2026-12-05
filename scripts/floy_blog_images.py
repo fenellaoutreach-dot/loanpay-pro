@@ -7,6 +7,7 @@ import hashlib
 
 # Topic-specific pictograms, in a 240 by 240 coordinate system.
 ART = {
+"commande-en-ligne-non-livree-annulation-remboursement": ("Calendrier illustrant le délai de livraison et de remboursement", "calendar"),
 "prelevement-sepa-autorise-remboursement-facture": ("Document illustrant un prélèvement SEPA contesté", "doc"),
 "budget-50-30-20-depenses-essentielles": ("Porte-monnaie illustrant la répartition du budget mensuel", "wallet"),
 "micro-entreprise-debours-frais-refactures-chiffre-affaires": ("Document illustrant les pièces justificatives des débours", "doc"),
