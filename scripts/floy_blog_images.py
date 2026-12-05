@@ -7,6 +7,7 @@ import hashlib
 
 # Topic-specific pictograms, in a 240 by 240 coordinate system.
 ART = {
+"titres-restaurant-frais-reels-repas-salarie": ("Document illustrant le décompte des frais de repas", "doc"),
 "transfert-pea-anciennete-frais-lignes": ("Document illustrant le bordereau de transfert du PEA", "doc"),
 "assurance-habitation-demenagement-deux-logements": ("Immeuble illustrant l’assurance habitation lors d’un déménagement", "building"),
 "electromenager-occasion-panne-garantie-legale": ("Document illustrant la demande de garantie légale auprès du vendeur", "doc"),
