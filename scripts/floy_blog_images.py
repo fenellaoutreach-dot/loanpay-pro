@@ -7,6 +7,7 @@ import hashlib
 
 # Topic-specific pictograms, in a 240 by 240 coordinate system.
 ART = {
+"electromenager-occasion-panne-garantie-legale": ("Document illustrant la demande de garantie légale auprès du vendeur", "doc"),
 "paiement-carte-internet-non-autorise-remboursement": ("Carte bancaire et relevé illustrant un paiement contesté", "bank"),
 "budget-mensuel-positif-decouvert-avant-paie": ("Calendrier illustrant les dates des prélèvements avant la paie", "calendar"),
 "micro-entreprise-cfe-premiere-declaration-1447-c": ("Formulaire illustrant la déclaration initiale de CFE", "doc"),
