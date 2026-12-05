@@ -7,6 +7,7 @@ import hashlib
 
 # Topic-specific pictograms, in a 240 by 240 coordinate system.
 ART = {
+"micro-entreprise-debours-frais-refactures-chiffre-affaires": ("Document illustrant les pièces justificatives des débours", "doc"),
 "teom-locataire-frais-gestion-regularisation": ("Document illustrant le décompte de la taxe sur les ordures ménagères", "doc"),
 "titres-restaurant-frais-reels-repas-salarie": ("Document illustrant le décompte des frais de repas", "doc"),
 "transfert-pea-anciennete-frais-lignes": ("Document illustrant le bordereau de transfert du PEA", "doc"),
