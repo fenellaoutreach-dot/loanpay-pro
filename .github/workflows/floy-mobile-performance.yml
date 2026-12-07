@@ -1,0 +1,35 @@
+name: Floy mobile performance diagnostic
+on:
+  push:
+    branches: [floy-finance]
+    paths: ['.github/workflows/floy-mobile-performance.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  lighthouse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Measure live mobile Lighthouse metrics
+        run: |
+          mkdir -p reports
+          export CHROME_PATH="$(command -v google-chrome || command -v chromium)"
+          test -n "$CHROME_PATH"
+          for pair in "home https://floy.pro/" "blog https://floy.pro/blog/" "rent https://floy.pro/prorata-loyer-preavis/"; do
+            read -r name url <<< "$pair"
+            npx --yes lighthouse@12.8.2 "$url" --only-categories=performance,accessibility,seo --output=json --output-path="reports/$name.json" --chrome-flags="--headless --no-sandbox" --quiet
+          done
+          python3 - <<'PY'
+          import json, pathlib
+          for path in sorted(pathlib.Path("reports").glob("*.json")):
+              report=json.loads(path.read_text())
+              audits=report["audits"]
+              if report.get("runtimeError"): raise SystemExit(str(report["runtimeError"]))
+              print("MOBILE",json.dumps({"url":report["finalDisplayedUrl"],"scores":{k:round(v["score"]*100) for k,v in report["categories"].items() if v["score"] is not None},"LCP_ms":audits["largest-contentful-paint"]["numericValue"],"CLS":audits["cumulative-layout-shift"]["numericValue"],"TBT_ms":audits["total-blocking-time"]["numericValue"],"speed_index_ms":audits["speed-index"]["numericValue"]}),flush=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: floy-mobile-lighthouse
+          path: reports
