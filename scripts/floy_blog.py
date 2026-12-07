@@ -144,6 +144,8 @@ def graph(base,path,title,desc,article=False):
     return json.dumps({"@context":"https://schema.org","@graph":nodes},ensure_ascii=False).replace("<","\\u003c")
 def head(base,path,title,desc,article=False):
     image_meta = ""
+    if path == "/blog/":
+        image_meta = f'<link rel="preload" as="image" href="{e(cover_paths(POSTS[0][0])[0])}" fetchpriority="high">'
     if article:
         image = base + cover_paths(path.strip("/").split("/")[-1])[0]
         image_meta = f'<meta property="og:image" content="{e(image)}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="675"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="{e(image)}">'
@@ -173,8 +175,9 @@ def build_blog(out,base):
     cats=list(dict.fromkeys(p[1] for p in POSTS))
     filters='<button type="button" data-filter="all" aria-pressed="true">Tous</button>'+''.join(f'<button type="button" data-filter="{e(c)}" aria-pressed="false">{e(c)}</button>' for c in cats)
     featured=POSTS[0]
+    featured_alt = make_cover(out, featured[0], featured[1])
     posts_by_slug = {post[0]: post for post in POSTS}
-    main=f'<main id="main" class="wrap main platform fb"><a class="crumb" href="/">← Accueil</a><div class="fb-mast"><span class="fb-kicker">LE JOURNAL / FLOY FINANCE</span><h1>Comprendre l’argent.<br>Décider avec confiance.</h1><p>Actualités, analyses et conseils pratiques pour les finances en France.</p></div><section class="fb-feature"><figure><img src="{PHOTO}" alt="Le quartier d’affaires de La Défense à Paris" width="960" height="657" referrerpolicy="no-referrer">{CREDIT}</figure><div><span class="fb-kicker">À LA UNE · {e(featured[1])}</span><h2>{e(featured[2])}</h2><p>{e(featured[3])}</p><a class="primary-action" href="/blog/{featured[0]}/">Lire le dossier ↗</a></div></section><section class="fb-library"><h2>Dernières publications</h2><label for="fb-search">Rechercher un article</label><input id="fb-search" type="search" placeholder="Budget, fiscalité, investissement…"><div class="fb-filters" role="group" aria-label="Catégories">{filters}</div><p id="fb-count" aria-live="polite">{len(POSTS)} articles</p><div class="fb-grid">{"".join(card(p,i) for i,p in enumerate(POSTS))}</div></section><section class="article"><h2>Les guides et simulateurs</h2><p>Approfondissez un sujet avec nos <a href="/guides/">guides financiers</a> et nos <a href="/#simulateurs-france">simulateurs France</a>. Nos articles sont pédagogiques et indépendants.</p></section></main>'
+    main=f'<main id="main" class="wrap main platform fb"><a class="crumb" href="/">← Accueil</a><div class="fb-mast"><span class="fb-kicker">LE JOURNAL / FLOY FINANCE</span><h1>Comprendre l’argent.<br>Décider avec confiance.</h1><p>Actualités, analyses et conseils pratiques pour les finances en France.</p></div><section class="fb-feature"><figure><img src="{e(cover_paths(featured[0])[0])}" alt="{e(featured_alt)}" width="1200" height="675" fetchpriority="high" decoding="async"><figcaption>Illustration éditoriale originale — Floy Finance.</figcaption></figure><div><span class="fb-kicker">À LA UNE · {e(featured[1])}</span><h2>{e(featured[2])}</h2><p>{e(featured[3])}</p><a class="primary-action" href="/blog/{featured[0]}/">Lire le dossier ↗</a></div></section><section class="fb-library"><h2>Dernières publications</h2><label for="fb-search">Rechercher un article</label><input id="fb-search" type="search" placeholder="Budget, fiscalité, investissement…"><div class="fb-filters" role="group" aria-label="Catégories">{filters}</div><p id="fb-count" aria-live="polite">{len(POSTS)} articles</p><div class="fb-grid">{"".join(card(p,i) for i,p in enumerate(POSTS))}</div></section><section class="article"><h2>Les guides et simulateurs</h2><p>Approfondissez un sujet avec nos <a href="/guides/">guides financiers</a> et nos <a href="/#simulateurs-france">simulateurs France</a>. Nos articles sont pédagogiques et indépendants.</p></section></main>'
     (dest/"index.html").write_text(head(base,"/blog/","Le blog financier en France","Actualités et articles pratiques sur les finances, la fiscalité, les banques et les investissements.")+chrome+main+footer,encoding="utf-8")
     for i,p in enumerate(POSTS):
         slug,cat,title,desc,source,org,calc,sections=p
@@ -192,7 +195,7 @@ def build_blog(out,base):
             revised_date = f' · Mis à jour le <time datetime="{e(modified)}">{e(visible_revision)}</time>'
         cover = cover_paths(slug)[0]
         consulted = french_date(date.fromisoformat(SOURCE_CONSULTED.get(slug, DATE)))
-        photo=f'<figure class="fb-article-photo"><img src="{e(cover)}" alt="{e(alt)}" width="1200" height="675" decoding="async"><figcaption>Illustration éditoriale originale — Floy Finance.</figcaption></figure>'
+        photo=f'<figure class="fb-article-photo"><img src="{e(cover)}" alt="{e(alt)}" width="1200" height="675" fetchpriority="high" decoding="async"><figcaption>Illustration éditoriale originale — Floy Finance.</figcaption></figure>'
         extra_sources = "".join(f'<li><a href="{e(link)}">{e(label)}</a></li>' for label,link in EXTRA_SOURCES.get(slug, []))
         extra_sources = "<ul>"+extra_sources+"</ul>" if extra_sources else ""
         minutes=max(1,round(sum(len(t.split())+len(h.split()) for h,t in sections)/190))
