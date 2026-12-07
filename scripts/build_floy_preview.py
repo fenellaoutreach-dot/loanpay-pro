@@ -453,6 +453,10 @@ def build():
             file.write_text(normalized, encoding="utf-8")
     ET.register_namespace("",NS[1:-1])
     sitemap.write(OUT/"sitemap.xml",encoding="utf-8",xml_declaration=True)
+    # Public IndexNow ownership key: production only; never submit preview URLs.
+    if INDEXING_ENABLED:
+        (OUT / "6e2c9a47f18b43d9a72c5e6d3108f4ab.txt").write_text("6e2c9a47f18b43d9a72c5e6d3108f4ab", encoding="ascii")
+
     shutil.copyfile(ROOT / "scripts" / "floy_llms.txt", OUT / "llms.txt")
     (OUT/"robots.txt").write_text("User-agent: *\nAllow: /\nSitemap: "+BASE+"/sitemap.xml\n",encoding="utf-8")
     headers=(ROOT/"_headers").read_text(encoding="utf-8")
