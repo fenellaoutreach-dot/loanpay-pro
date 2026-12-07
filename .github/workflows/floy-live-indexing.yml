@@ -1,0 +1,41 @@
+name: Floy live indexing diagnostic
+on:
+  push:
+    branches: [floy-finance]
+    paths: ['.github/workflows/floy-live-indexing.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Inspect live calculator HTTP response and robots directives
+        run: |
+          python3 - <<'PY'
+          import urllib.request, urllib.parse, json, re
+          from html.parser import HTMLParser
+          url = "https://floy.pro/interest-withholding-calculator/"
+          class Page(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.robots = []
+                  self.canonical = []
+              def handle_starttag(self, tag, attrs):
+                  a = dict(attrs)
+                  if tag == "meta" and a.get("name", "").lower() in ("robots", "googlebot"):
+                      self.robots.append(a.get("content", ""))
+                  if tag == "link" and "canonical" in a.get("rel", "").lower().split():
+                      self.canonical.append(a.get("href"))
+          request = urllib.request.Request(url, headers={"User-Agent":"Floy indexing diagnostic/1.0"})
+          with urllib.request.urlopen(request, timeout=20) as response:
+              page = Page()
+              page.feed(response.read().decode("utf-8", errors="replace"))
+              headers = response.headers.get_all("X-Robots-Tag") or []
+              report = {"requested":url,"final_url":response.geturl(),"status":response.status,"x_robots_tag":headers,"meta_robots":page.robots,"canonical":page.canonical}
+              print(json.dumps(report, ensure_ascii=False), flush=True)
+              blocked = any(re.search(r"\b(noindex|none)\b", x, re.I) for x in headers + page.robots)
+              if response.status != 200 or response.geturl() != url or blocked or page.canonical != [url]:
+                  raise SystemExit("Live indexing diagnostic failed")
+          PY
