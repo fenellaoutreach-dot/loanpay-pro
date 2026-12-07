@@ -9,7 +9,7 @@ import re
 import shutil
 import urllib.parse as url
 import xml.etree.ElementTree as ET
-from floy_blog import build_blog
+from floy_blog import build_blog, POSTS, PUBLISHED, REVISED
 from floy_tool_examples import EXAMPLES, REFERENCES
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -239,6 +239,54 @@ class Page(HTMLParser):
         if self.reading_heading:
             self.heading.append(data)
 
+def canonicalize_page_links(content, page_path, known_paths):
+    # Only normalize aliases of existing canonical pages, never external or asset URLs.
+    def anchor(match):
+        tag = match[0]
+        def href(m):
+            raw = m[2]
+            if raw.startswith(("#", "mailto:", "tel:", "javascript:")):
+                return m[0]
+            target = url.urlsplit(url.urljoin(BASE + page_path, raw))
+            if target.scheme not in ("http", "https") or target.netloc not in ("floy.pro", "www.floy.pro"):
+                return m[0]
+            path = target.path or "/"
+            if path.endswith("/index.html"):
+                path = path[:-len("index.html")]
+            elif path.endswith(".html") and path[:-5] + "/" in known_paths:
+                path = path[:-5] + "/"
+            elif not path.endswith("/") and path + "/" in known_paths:
+                path += "/"
+            if path not in known_paths:
+                return m[0]
+            if target.path == path and target.scheme == "https" and target.netloc == "floy.pro":
+                return m[0]
+            normalized = url.urlunsplit(("", "", path, target.query, target.fragment))
+            return "href=" + m[1] + escape(normalized.replace("&amp;", "&"), quote=True) + m[1]
+        return re.sub(r'\bhref=(["\x27])([^"\x27]*)\1', href, tag, count=1, flags=re.I)
+    return re.sub(r"<a\b[^>]*>", anchor, content, flags=re.I)
+
+def add_editorial_tool_links(paths):
+    # Contextual links from existing calculators to articles that actually use them.
+    grouped = {}
+    for slug, category, title, description, source, organization, tool, sections in POSTS:
+        grouped.setdefault("/" + tool + "/", []).append((slug, title))
+    count = 0
+    for path, articles in grouped.items():
+        if path not in paths:
+            continue
+        file = OUT / path.lstrip("/") / "index.html"
+        content = file.read_text(encoding="utf-8")
+        if 'id="floy-related-reading"' in content:
+            continue
+        items = "".join(f'<li><a href="/blog/{escape(slug, quote=True)}/">{escape(title)}</a></li>' for slug, title in articles[:6])
+        section = '<section class="article" id="floy-related-reading"><h2>Pour approfondir ce calcul</h2><p>Des guides pratiques expliquent les hypothèses, les démarches et les limites de ce sujet.</p><ul>' + items + '</ul><p><a href="/blog/">Consulter tous les articles Floy Finance</a></p></section>'
+        if "</main>" not in content:
+            raise ValueError("Missing main closing tag: " + path)
+        file.write_text(content.replace("</main>", section + "</main>", 1), encoding="utf-8")
+        count += len(articles[:6])
+    return count
+
 def build():
     if OUT.exists(): shutil.rmtree(OUT)
     OUT.mkdir()
@@ -282,7 +330,22 @@ def build():
     for path in blog_paths:
         element = ET.SubElement(sitemap.getroot(), NS+"url")
         ET.SubElement(element, NS+"loc").text = BASE+path
+        if path != "/blog/":
+            slug = path.strip("/").split("/")[-1]
+            # Use recorded editorial dates only; never invent a freshness date.
+            stamp = REVISED.get(slug) or PUBLISHED[slug]
+            ET.SubElement(element, NS+"lastmod").text = stamp[:10]
     paths.extend(blog_paths)
+    if len(paths) != len(set(paths)):
+        raise ValueError("Duplicate canonical sitemap URLs")
+    editorial_links = add_editorial_tool_links(set(paths))
+    known_paths = set(paths)
+    for path in paths:
+        file = OUT / path.lstrip("/") / "index.html"
+        content = file.read_text(encoding="utf-8")
+        normalized = canonicalize_page_links(content, path, known_paths)
+        if normalized != content:
+            file.write_text(normalized, encoding="utf-8")
     ET.register_namespace("",NS[1:-1])
     sitemap.write(OUT/"sitemap.xml",encoding="utf-8",xml_declaration=True)
     shutil.copyfile(ROOT / "scripts" / "floy_llms.txt", OUT / "llms.txt")
@@ -315,6 +378,17 @@ def build():
         if p.lang!="fr" or p.h1!=1: issues.append(f"{path}: lang/H1 {p.lang}/{p.h1}")
         if len(p.robots) != 1 or ("noindex" in p.robots[0]) == INDEXING_ENABLED:
             issues.append(f"{path}: wrong robots directive for release mode")
+        if INDEXING_ENABLED:
+            for tag in re.findall(r"<meta\b[^>]*>", s, flags=re.I):
+                if re.search(r'\bname=["\x27](?:robots|googlebot)["\x27]', tag, flags=re.I) and re.search(r'\b(?:noindex|none)\b', tag, flags=re.I):
+                    issues.append(f"{path}: conflicting indexing directive")
+        for href in p.links:
+            target = url.urlsplit(url.urljoin(BASE + path, href))
+            if target.netloc not in ("floy.pro", "www.floy.pro"):
+                continue
+            alias = target.path[:-len("index.html")] if target.path.endswith("/index.html") else target.path + "/"
+            if (alias in known_paths and target.path not in known_paths) or (target.path in known_paths and (target.scheme != "https" or target.netloc != "floy.pro")):
+                issues.append(f"{path}: internal link uses noncanonical URL {href}")
         if any(url.urlsplit(url.urljoin(BASE+path,h)).path.rstrip("/")=="/support" for h in p.links): issues.append(f"{path}: support link")
         if re.search(r'loanpay\.pro',s,re.I): issues.append(f"{path}: old domain")
         if re.search(r"Nous ne sommes pas un pr[êe]teur\s*\.",s,re.I): issues.append(f"{path}: legacy lender tagline")
@@ -326,7 +400,7 @@ def build():
         except ValueError as e:
             issues.append(f"{path}: JSON-LD {e}")
     guides=sum(p.startswith("/guides/") and p!="/guides/" for p in paths)
-    report={"preview_only":not INDEXING_ENABLED,"pages":len(paths),"guides":guides,"issues":issues,"indexing_enabled":INDEXING_ENABLED}
+    report={"preview_only":not INDEXING_ENABLED,"pages":len(paths),"guides":guides,"issues":issues,"indexing_enabled":INDEXING_ENABLED,"contextual_editorial_links":editorial_links,"dated_blog_sitemap_entries":len(blog_paths)-1}
     print(json.dumps(report,ensure_ascii=False,indent=2))
     if issues: raise SystemExit(1)
 
