@@ -1,0 +1,49 @@
+name: Floy IndexNow submission
+on:
+  push:
+    branches: [floy-finance]
+    paths: ['.github/workflows/floy-indexnow.yml']
+  workflow_dispatch:
+    inputs:
+      paths:
+        description: 'Whitespace separated canonical paths changed since last submission; blank for initial full sitemap submission'
+        required: false
+        type: string
+permissions:
+  contents: read
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    env:
+      CHANGED_PATHS: ${{ inputs.paths }}
+    steps:
+      - name: Verify deployed key and submit live URLs
+        run: |
+          python3 - <<'PY'
+          import os, json, urllib.request, urllib.parse, urllib.error
+          import xml.etree.ElementTree as ET
+          host = "floy.pro"
+          base = "https://" + host
+          key = "6e2c9a47f18b43d9a72c5e6d3108f4ab"
+          key_url = base + "/" + key + ".txt"
+          def request(url):
+              return urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent":"Floy IndexNow submission"}), timeout=20)
+          with request(key_url) as response:
+              if response.status != 200 or response.geturl() != key_url or response.read().decode("ascii").strip() != key:
+                  raise SystemExit("Production ownership key not verified. Do not submit.")
+          with request(base + "/sitemap.xml") as response:
+              locations = [x.text for x in ET.fromstring(response.read()).findall("{*}url/{*}loc")]
+          if not locations or len(set(locations)) != len(locations) or any(urllib.parse.urlsplit(u).netloc != host or not u.startswith(base + "/") for u in locations):
+              raise SystemExit("Invalid live sitemap")
+          wanted = os.getenv("CHANGED_PATHS", "").split()
+          urls = [base + p for p in wanted] if wanted else locations
+          if any(u not in locations for u in urls):
+              raise SystemExit("Requested path not found in production sitemap")
+          payload = {"host":host,"key":key,"keyLocation":key_url,"urlList":list(dict.fromkeys(urls))}
+          req = urllib.request.Request("https://api.indexnow.org/indexnow", data=json.dumps(payload).encode(), headers={"Content-Type":"application/json; charset=utf-8","User-Agent":"Floy IndexNow submission"}, method="POST")
+          with urllib.request.urlopen(req, timeout=30) as response:
+              print("INDEXNOW", json.dumps({"submitted":len(payload["urlList"]),"status":response.status,"key_verified":True}), flush=True)
+              if response.status not in (200,202):
+                  raise SystemExit("Submission not accepted")
+          PY
