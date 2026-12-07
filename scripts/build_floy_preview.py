@@ -11,6 +11,7 @@ import urllib.parse as url
 import xml.etree.ElementTree as ET
 from floy_blog import build_blog, POSTS, PUBLISHED, REVISED
 from floy_tool_examples import EXAMPLES, REFERENCES
+import floy_pratique
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "dist-floy"
@@ -425,6 +426,7 @@ def build():
         if key.startswith("blog/"):
             slug = key.split("/")[-1]
             REVISED[slug] = max(REVISED.get(slug, ""), "2026-12-07T13:52:00Z")
+    floy_pratique.register()
     blog_paths = build_blog(OUT, BASE)
     if INDEXING_ENABLED:
         for path in blog_paths:
@@ -444,6 +446,7 @@ def build():
     coverage_improved = improve_coverage_pages(set(paths))
     phase4_improved = phase4_quality_pages(set(paths))
     editorial_links = add_editorial_tool_links(set(paths))
+    floy_pratique.enrich(OUT)
     known_paths = set(paths)
     for path in paths:
         file = OUT / path.lstrip("/") / "index.html"

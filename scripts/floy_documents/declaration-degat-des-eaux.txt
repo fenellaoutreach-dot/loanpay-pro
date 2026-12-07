@@ -1,0 +1,9 @@
+﻿Objet : déclaration de dégât des eaux — contrat [référence]
+Madame, Monsieur,
+
+Je vous déclare un dégât des eaux constaté le [date, heure] au [adresse]. Je suis [qualité de l’occupant]. Les faits observés sont les suivants : [description]. L’origine est [à confirmer ou constat documenté].
+Les locaux et biens touchés sont [inventaire]. Les tiers concernés sont [coordonnées utiles si connues]. Les mesures déjà prises sont [intervention, date, référence]. Mon estimation provisoire est de [montant ou à préciser].
+Pièces jointes : [photos, constat si disponible, factures]. Pièces à venir : [liste].
+Merci de confirmer la réception, la référence du dossier et les démarches à suivre avant la remise en état.
+
+[Nom, coordonnées, date et signature]
