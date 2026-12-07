@@ -44,7 +44,7 @@ for path in paths:
     p=Content(f.read_text(encoding="utf-8"))
     body=" ".join(" ".join(p.text).split())
     words=len(WORD.findall(body))
-    kind="blog" if path.startswith("/blog/") and path!="/blog/" else "guide" if path.startswith("/guides/") and path!="/guides/" else "calculator" if p.forms else "hub_or_policy"
+    kind="blog" if path.startswith("/blog/") and path!="/blog/" else "guide" if path.startswith("/guides/") and path!="/guides/" else "calculator" if p.forms and path != "/" else "hub_or_policy"
     flags=[]
     if kind in ("blog","guide") and not p.sources:flags.append("missing_external_reference")
     if kind in ("blog","guide") and words<350:flags.append("short_editorial_review")
