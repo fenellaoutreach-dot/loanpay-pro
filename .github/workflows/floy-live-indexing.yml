@@ -9,14 +9,16 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 5
     steps:
-      - name: Inspect live calculator HTTP response and robots directives
+      - name: Inspect live priority pages, sitemap and redirects
         run: |
           python3 - <<'PY'
-          import urllib.request, urllib.parse, json, re
+          import urllib.request, json, re, concurrent.futures
+          import xml.etree.ElementTree as ET
           from html.parser import HTMLParser
-          url = "https://floy.pro/interest-withholding-calculator/"
+          base = "https://floy.pro"
+          keys = ["guides/rachat-credit-immobilier-seuil-rentabilite","guides/credit-renouvelable-suivre-solde","guides/surendettement-preparer-dossier","guides/bail-mobilite-budget-sejour","guides/frais-agence-location-plafonds","interest-withholding-calculator","currency-converter","regularisation-charges-locatives","financial-health","insurance","guides","blog/assurance-auto-malus-accident-responsabilite-partagee","blog/degat-des-eaux-locataire-declaration-assurance","blog/compte-joint-separation-fermeture-refus","blog/micro-entreprise-debours-frais-refactures-chiffre-affaires","blog/paiement-carte-internet-non-autorise-remboursement","blog/budget-50-30-20-depenses-essentielles","blog/achat-en-ligne-retractation-frais-retour-remboursement","blog/titres-restaurant-frais-reels-repas-salarie","blog/resiliation-box-internet-sans-engagement-facture","guides/comprendre-salaire-brut-net","guides/preavis-location-dernier-loyer","prorata-loyer-preavis","impot-revenu-france","deductible-calculator","blog/avis-impot-verifier","blog/calendrier-fiscal-decembre-2026","blog/credit-impot-jardinage-plafond-facture","blog/frais-incidents-bancaires-plafonds","blog/reclamation-banque-saisir-mediateur","blog/avance-credit-impot-janvier-2027-modifier-10-decembre"]
           class Page(HTMLParser):
               def __init__(self):
                   super().__init__()
@@ -28,14 +30,37 @@ jobs:
                       self.robots.append(a.get("content", ""))
                   if tag == "link" and "canonical" in a.get("rel", "").lower().split():
                       self.canonical.append(a.get("href"))
-          request = urllib.request.Request(url, headers={"User-Agent":"Floy indexing diagnostic/1.0"})
-          with urllib.request.urlopen(request, timeout=20) as response:
-              page = Page()
-              page.feed(response.read().decode("utf-8", errors="replace"))
-              headers = response.headers.get_all("X-Robots-Tag") or []
-              report = {"requested":url,"final_url":response.geturl(),"status":response.status,"x_robots_tag":headers,"meta_robots":page.robots,"canonical":page.canonical}
-              print(json.dumps(report, ensure_ascii=False), flush=True)
-              blocked = any(re.search(r"\b(noindex|none)\b", x, re.I) for x in headers + page.robots)
-              if response.status != 200 or response.geturl() != url or blocked or page.canonical != [url]:
-                  raise SystemExit("Live indexing diagnostic failed")
+          def fetch(url):
+              return urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent":"Floy indexing diagnostic/1.0"}), timeout=20)
+          with fetch(base + "/sitemap.xml") as response:
+              root = ET.fromstring(response.read())
+              locations = [x.text for x in root.findall("{*}url/{*}loc")]
+          print("SITEMAP", json.dumps({"urls":len(locations),"unique":len(set(locations)),"blogs":sum(x.startswith(base+"/blog/") and x!=base+"/blog/" for x in locations)}), flush=True)
+          def check(key):
+              url = base + "/" + key + "/"
+              try:
+                  with fetch(url) as response:
+                      page = Page()
+                      html = response.read().decode("utf-8", errors="replace")
+                      page.feed(html)
+                      headers = response.headers.get_all("X-Robots-Tag") or []
+                      blocked = any(re.search(r"\b(noindex|none)\b", x, re.I) for x in headers + page.robots)
+                      result = {"url":url,"status":response.status,"final":response.geturl(),"canonical":page.canonical,"noindex":blocked,"in_sitemap":url in locations,"coverage_details":'id="coverage-practical-details"' in html}
+                      result["ok"] = response.status==200 and response.geturl()==url and not blocked and page.canonical==[url] and url in locations
+                      return result
+              except Exception as e:
+                  return {"url":url,"ok":False,"error":str(e)}
+          with concurrent.futures.ThreadPoolExecutor(max_workers=5) as pool:
+              rows=list(pool.map(check,keys))
+          for row in rows:
+              print("PAGE",json.dumps(row),flush=True)
+          for url in ("http://floy.pro/","http://www.floy.pro/","https://www.floy.pro/"):
+              try:
+                  with fetch(url) as response:
+                      print("REDIRECT",json.dumps({"url":url,"final":response.geturl(),"status":response.status,"ok":response.geturl()==base+"/"}),flush=True)
+              except Exception as e:
+                  print("REDIRECT",json.dumps({"url":url,"error":str(e),"ok":False}),flush=True)
+          print("SUMMARY",json.dumps({"passed":sum(r["ok"] for r in rows),"total":len(rows)}),flush=True)
+          if not all(r["ok"] for r in rows) or len(locations)!=len(set(locations)):
+              raise SystemExit("Live indexing diagnostic found issues")
           PY
