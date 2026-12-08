@@ -1,0 +1,91 @@
+name: Floy CAF 2027 flagship live verification
+on:
+  push:
+    branches: [floy-finance]
+    paths: ['.github/workflows/floy-caf-2027-audit.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify production article, dates, calendar and script
+        run: |
+          python3 - <<'PY'
+          import json,re,time,urllib.request
+          import xml.etree.ElementTree as ET
+          from html.parser import HTMLParser
+          base="https://floy.pro"
+          slug="calendrier-caf-2027-dates-paiement-rsa-apl-prime-activite"
+          url=base+"/blog/"+slug+"/"
+          dates=["2027-01-05","2027-02-05","2027-03-05","2027-04-05","2027-05-05","2027-06-04","2027-07-05","2027-08-05","2027-09-06","2027-10-05","2027-11-05","2027-12-06"]
+          def fetch(target):
+              with urllib.request.urlopen(urllib.request.Request(target,headers={"User-Agent":"Floy flagship verifier/1.0","Cache-Control":"no-cache"}),timeout=15) as response:
+                  assert response.status==200 and response.geturl()==target, target
+                  return response.read(),response.headers
+          class Page(HTMLParser):
+              def __init__(self,html):
+                  super().__init__();self.canon=[];self.robots=[];self.links=[];self.images=[];self.ids=set();self.times=[];self.options=[];self.scripts=[];self.feed(html)
+              def handle_starttag(self,tag,attrs):
+                  a=dict(attrs)
+                  if a.get("id"):self.ids.add(a["id"])
+                  if tag=="link" and a.get("rel")=="canonical":self.canon.append(a.get("href"))
+                  if tag=="meta" and a.get("name") in ("robots","googlebot"):self.robots.append(a.get("content",""))
+                  if tag=="a":self.links.append(a.get("href"))
+                  if tag=="img":self.images.append(a.get("src"))
+                  if tag=="time":self.times.append(a.get("datetime"))
+                  if tag=="option":self.options.append(a.get("value"))
+                  if tag=="script":self.scripts.append(a.get("src"))
+          for attempt in range(4):
+              try:
+                  data,headers=fetch(url);page=Page(data.decode("utf-8"))
+                  assert page.canon==[url] and not any(re.search(r"\b(noindex|none)\b",v,re.I) for v in page.robots+(headers.get_all("X-Robots-Tag") or []))
+                  assert all(d in page.times and d in page.options for d in dates)
+                  assert {"caf-calendrier","caf-simulateur","caf-calculate","caf-result"}.issubset(page.ids)
+                  assert "/downloads/calendrier-caf-2027.ics" in page.links
+                  cover="/images/blog/"+slug+"-16x9.png"
+                  image,_=fetch(base+cover)
+                  assert cover in page.images and image[:8]==b"\x89PNG\r\n\x1a\n"
+                  cal,_=fetch(base+"/downloads/calendrier-caf-2027.ics")
+                  assert cal.count(b"BEGIN:VEVENT\r\n")==12 and cal.startswith(b"BEGIN:VCALENDAR\r\n")
+                  actual=re.findall(rb"DTSTART;VALUE=DATE:(\d{8})",cal)
+                  assert actual==[d.replace("-","").encode() for d in dates]
+                  script,_=fetch(base+"/floy-caf-2027.js")
+                  assert "/floy-caf-2027.js" in page.scripts
+                  assert b"cafBudget" in script
+                  open("caf.js","wb").write(script)
+                  sitemap,_=fetch(base+"/sitemap.xml")
+                  urls=[n.text for n in ET.fromstring(sitemap).findall("{*}url/{*}loc")]
+                  assert url in urls and len(urls)==len(set(urls))
+                  refs=set(h for h in page.links if h and h.startswith(("https://caf.fr/","https://www.caf.fr/","https://www.service-public.gouv.fr/")))
+                  assert len(refs)>=8
+                  print("CAF_LIVE",json.dumps({"url":url,"status":200,"canonical":True,"noindex":False,"cover":True,"calendar_events":12,"dates_verified":12,"source_links":len(refs),"sitemap_urls":len(urls),"blogs":sum(u.startswith(base+"/blog/") and u!=base+"/blog/" for u in urls)}),flush=True)
+                  break
+              except Exception as error:
+                  print("Attempt",attempt+1,str(error),flush=True)
+                  if attempt==3:raise
+                  time.sleep(12)
+          PY
+      - name: Test calculator arithmetic and DOM interaction
+        run: |
+          node --check caf.js
+          node <<'JS'
+          const assert=require("node:assert/strict");
+          const calculate=require("./caf.js");
+          assert.deepEqual(calculate(180,120,350,420),{before:-50,shortfall:50,after:370});
+          assert.deepEqual(calculate(250,0,310,500),{before:-60,shortfall:60,after:440});
+          assert.deepEqual(calculate(-40,0,20,0),{before:-60,shortfall:60,after:-60});
+          assert.deepEqual(calculate(0.1,0.2,0.3,0.01),{before:0,shortfall:0,after:0.01});
+          assert.throws(()=>calculate(0,-1,0,0));
+          assert.throws(()=>calculate(NaN,0,0,0));
+          const fs=require("fs"),vm=require("vm");
+          const field=(value)=>({valueAsNumber:value,checkValidity:()=>true});
+          const elements={"caf-balance":field(180),"caf-income":field(120),"caf-bills":field(350),"caf-aid":field(420),"caf-date":{selectedOptions:[{textContent:"5 janvier"}],addEventListener:(name,fn)=>{elements.change=fn}},"caf-result":{textContent:""},"caf-calculate":{addEventListener:(name,fn)=>{elements.click=fn}}};
+          vm.runInNewContext(fs.readFileSync("caf.js","utf8"),{document:{getElementById:id=>elements[id]},Intl});
+          assert.ok(elements["caf-result"].textContent.includes("370"));
+          elements["caf-bills"].valueAsNumber=100;elements.click();
+          assert.ok(elements["caf-result"].textContent.includes("620"));
+          console.log("CAF_CALCULATOR: 6 arithmetic/validation cases and 2 DOM checks passed");
+          JS
