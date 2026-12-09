@@ -1,6 +1,7 @@
 """Interactive worksheets and editorial additions for the French site."""
 from html import escape
 import floy_blog as blog
+import floy_dec09
 
 NOEL = "budget-noel-cadeaux-repas-sans-decouvert"
 KWH = "calcul-consommation-electrique-appareil-kwh-euros"
@@ -50,6 +51,8 @@ def register():
         blog.REVISED[slug] = max(blog.REVISED.get(slug,""),STAMP)
     blog.EXTRA_SOURCES.setdefault(JARDIN,[]).append(("DGFiP — Plafonds des services à la personne, revenus 2026","https://simulateur-ir-ifi.impots.gouv.fr/calcul_impot/2027/aides/reductions_s.htm"))
 
+    floy_dec09.register(blog)
+
 TOOLS = {
     NOEL: ("Quel budget reste-t-il pour les cadeaux ?",[("Solde disponible (€)",1120),("Débits en attente hors solde (€)",170),("Besoins courants à venir (€)",670),("Marge à préserver (€)",100),("Repas, trajet et livraison (€)",120)],"const r=a-b-c-d-e;return r<0?'Manque à couvrir : '+eur(-r):'Disponible pour les cadeaux : '+eur(r)", "Saisissez les montants restant à payer avant votre prochain revenu. Un remboursement attendu reste exclu tant qu’il n’est pas crédité."),
     KWH: ("Simulateur de consommation électrique",[("Puissance moyenne (W)",1500),("Heures de marche par jour",2),("Nombre de jours",30),("Prix TTC du kWh (€)",0.22)],"if(b>24||!Number.isInteger(c)||c<1)return 'Vérifiez les heures (0 à 24) et les jours entiers (1 ou plus).';const k=a*b*c/1000;return fmt.format(k)+' kWh · '+eur(k*d)+' hors abonnement'", "Tarif fictif à remplacer par le vôtre. Pour 15 minutes, saisissez 0,25 heure. Calcul à puissance constante."),
@@ -89,6 +92,8 @@ def enrich(out):
             s=s[:pos]+block+s[pos:]
         f.write_text(s,encoding='utf-8')
     links = {
+      floy_dec09.DON: ["guides/dons-associations-reduction-impot"],
+      floy_dec09.REJET: ["blog/prelevement-sepa-autorise-remboursement-facture"],
       NOEL:['guides/reste-a-vivre-budget-mensuel','blog/budget-depenses-irregulieres','blog/budget-mensuel-positif-decouvert-avant-paie'],
       KWH:['blog/facture-regularisation-electricite-mensualites-budget','blog/cheque-energie-2026-demande-decembre','blog/budget-50-30-20-depenses-essentielles'],
       EAU:['guides/assurance-habitation-budget-franchise','blog/assurance-habitation-demenagement-deux-logements','blog/assurance-habitation-cambriolage-indemnisation-inventaire','blog/depot-garantie-restitution-retenues-retard','blog/achat-copropriete-budget-travaux'],
