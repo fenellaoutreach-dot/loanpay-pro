@@ -452,6 +452,10 @@ def build():
         file = OUT / path.lstrip("/") / "index.html"
         content = file.read_text(encoding="utf-8")
         normalized = canonicalize_page_links(content, path, known_paths)
+        # Keep publisher verification on every canonical production page, including future blogs.
+        normalized = re.sub(r'<meta\b[^>]*\bname=["\x27]google-adsense-account["\x27][^>]*>', '', normalized, flags=re.I)
+        if INDEXING_ENABLED:
+            normalized = re.sub(r'</head>', '<meta name="google-adsense-account" content="ca-pub-8840732022208684">' + '</head>', normalized, count=1, flags=re.I)
         if normalized != content:
             file.write_text(normalized, encoding="utf-8")
     ET.register_namespace("",NS[1:-1])
@@ -474,6 +478,9 @@ def build():
         rel=Path(path.lstrip("/"))/"index.html"
         s=(OUT/rel).read_text(encoding="utf-8")
         p=Page(s)
+        adsense_tags = re.findall(r'<meta\b[^>]*\bname=["\x27]google-adsense-account["\x27][^>]*>', s, flags=re.I)
+        if adsense_tags != (['<meta name="google-adsense-account" content="ca-pub-8840732022208684">'] if INDEXING_ENABLED else []):
+            issues.append(f"{path}: AdSense publisher verification mismatch")
         if p.canon!=[BASE+path]: issues.append(f"{path}: canonical {p.canon}")
         if path in ("/", "/contact/", "/privacy/") and "mailto:contact@floy.pro" not in s:
             issues.append(f"{path}: missing verified contact email")
