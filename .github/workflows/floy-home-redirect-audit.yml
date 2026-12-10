@@ -1,0 +1,51 @@
+name: Floy homepage HTTP and HTTPS diagnostic
+on:
+  push:
+    branches: [floy-finance]
+    paths: ['.github/workflows/floy-home-redirect-audit.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Inspect redirect chain and final homepage indexing directives
+        run: |
+          python3 - <<'PY'
+          import urllib.request, urllib.error, json, re
+          from html.parser import HTMLParser
+          import xml.etree.ElementTree as ET
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*args,**kwargs): return None
+          class Page(HTMLParser):
+              def __init__(self):
+                  super().__init__(); self.robots=[]; self.canonical=[]
+              def handle_starttag(self,tag,attrs):
+                  a=dict(attrs)
+                  if tag=="meta" and a.get("name","").lower() in ("robots","googlebot"): self.robots.append(a.get("content",""))
+                  if tag=="link" and "canonical" in a.get("rel","").lower().split(): self.canonical.append(a.get("href"))
+          target="https://floy.pro/"
+          opener=urllib.request.build_opener(NoRedirect())
+          def request(url): return urllib.request.Request(url,headers={"User-Agent":"Floy indexing audit/1.0","Cache-Control":"no-cache"})
+          for initial in ["http://floy.pro/","http://www.floy.pro/","https://www.floy.pro/"]:
+              url=initial; chain=[]
+              for i in range(5):
+                  try: resp=opener.open(request(url),timeout=15)
+                  except urllib.error.HTTPError as e: resp=e
+                  with resp:
+                      status=resp.code; location=resp.headers.get("Location"); chain.append({"url":url,"status":status,"location":location,"robots_header":resp.headers.get_all("X-Robots-Tag") or []})
+                  if status not in (301,302,303,307,308): break
+                  url=urllib.parse.urljoin(url,location)
+              print("CHAIN",json.dumps(chain),flush=True)
+              assert url==target and status==200 and chain[0]["status"] in (301,302,303,307,308)
+          with opener.open(request(target),timeout=15) as r:
+              p=Page();p.feed(r.read().decode("utf-8")); h=r.headers.get_all("X-Robots-Tag") or []
+              indexable=not any(re.search(r"\b(noindex|none)\b",x,re.I) for x in h+p.robots)
+              print("HOME",json.dumps({"status":r.code,"canonical":p.canonical,"robots":p.robots,"robots_header":h,"indexable":indexable}),flush=True)
+              assert r.code==200 and p.canonical==[target] and indexable
+          with opener.open(request(target+"sitemap.xml"),timeout=15) as r:
+              urls=[n.text for n in ET.fromstring(r.read()).findall("{*}url/{*}loc")]
+              assert target in urls and "http://floy.pro/" not in urls
+              print("SITEMAP_HOME",json.dumps({"https_included":True,"http_excluded":True}),flush=True)
+          PY
