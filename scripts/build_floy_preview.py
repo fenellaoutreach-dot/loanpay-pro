@@ -12,6 +12,7 @@ import xml.etree.ElementTree as ET
 from floy_blog import build_blog, POSTS, PUBLISHED, REVISED
 from floy_tool_examples import EXAMPLES, REFERENCES
 import floy_pratique
+import floy_corporate
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "dist-floy"
@@ -451,7 +452,7 @@ def build():
     for path in paths:
         file = OUT / path.lstrip("/") / "index.html"
         content = file.read_text(encoding="utf-8")
-        normalized = canonicalize_page_links(content, path, known_paths)
+        normalized = canonicalize_page_links(floy_corporate.apply_layout(content, path), path, known_paths)
         # Give returning readers the current workspace stylesheet after a theme update.
         normalized = re.sub(r'(href="(?:[^"?#]*/)?workspace\.css)(?:\?[^"]*)?"', r'\1?v=20261210-editorial"', normalized)
         # Keep publisher verification on every canonical production page, including future blogs.
