@@ -452,6 +452,8 @@ def build():
         file = OUT / path.lstrip("/") / "index.html"
         content = file.read_text(encoding="utf-8")
         normalized = canonicalize_page_links(content, path, known_paths)
+        # Give returning readers the current workspace stylesheet after a theme update.
+        normalized = re.sub(r'(href="(?:[^"?#]*/)?workspace\.css)(?:\?[^"]*)?"', r'\1?v=20261210-editorial"', normalized)
         # Keep publisher verification on every canonical production page, including future blogs.
         normalized = re.sub(r'<meta\b[^>]*\bname=["\x27]google-adsense-account["\x27][^>]*>', '', normalized, flags=re.I)
         if INDEXING_ENABLED:
