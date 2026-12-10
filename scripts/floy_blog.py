@@ -233,9 +233,9 @@ REVISED["protection-juridique-assurance-plafond-honoraires"] = "2026-12-10T08:10
 SOURCE_CONSULTED["protection-juridique-assurance-plafond-honoraires"] = "2026-12-10"
 EXTRA_SOURCES["protection-juridique-assurance-plafond-honoraires"] = [["Légifrance — Code des assurances, articles L127-1 à L127-8","https://www.legifrance.gouv.fr/codes/id/LEGISCTA000006157261/"],["Service Public — consulter gratuitement un avocat","https://www.service-public.gouv.fr/particuliers/vosdroits/F20706"]]
 for related_slug in ["reclamation-banque-saisir-mediateur","assurance-smartphone-casse-vol-franchise-cout","rc-pro-micro-entrepreneur-assurance-cout-franchise"]:
-    links = RELATED_POSTS.setdefault(related_slug, [])
+    links = list(RELATED_POSTS.get(related_slug, []))
     if "protection-juridique-assurance-plafond-honoraires" not in links:
-        links.append("protection-juridique-assurance-plafond-honoraires")
+        RELATED_POSTS[related_slug] = links + ["protection-juridique-assurance-plafond-honoraires"]
 
 PHOTO = "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8f/Skyline_La_Defense_Paris.jpg/960px-Skyline_La_Defense_Paris.jpg"
 CREDIT = '<figcaption>La Défense, Paris — <a href="https://commons.wikimedia.org/wiki/File:Skyline_La_Defense_Paris.jpg">Steven Lek</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a> (photo de 2014, illustration).</figcaption>'
