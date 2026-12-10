@@ -2,6 +2,7 @@
 from html import escape
 import floy_blog as blog
 import floy_dec09
+import floy_dec10
 
 NOEL = "budget-noel-cadeaux-repas-sans-decouvert"
 KWH = "calcul-consommation-electrique-appareil-kwh-euros"
@@ -52,9 +53,11 @@ def register():
     blog.EXTRA_SOURCES.setdefault(JARDIN,[]).append(("DGFiP — Plafonds des services à la personne, revenus 2026","https://simulateur-ir-ifi.impots.gouv.fr/calcul_impot/2027/aides/reductions_s.htm"))
 
     floy_dec09.register(blog)
+    floy_dec10.register(blog)
     blog.REVISED[AVIS] = max(blog.REVISED[AVIS], "2026-12-09T12:14:00Z")
 
 TOOLS = {
+    floy_dec10.FUEL: floy_dec10.FUEL_TOOL,
     NOEL: ("Quel budget reste-t-il pour les cadeaux ?",[("Solde disponible (€)",1120),("Débits en attente hors solde (€)",170),("Besoins courants à venir (€)",670),("Marge à préserver (€)",100),("Repas, trajet et livraison (€)",120)],"const r=a-b-c-d-e;return r<0?'Manque à couvrir : '+eur(-r):'Disponible pour les cadeaux : '+eur(r)", "Saisissez les montants restant à payer avant votre prochain revenu. Un remboursement attendu reste exclu tant qu’il n’est pas crédité."),
     KWH: ("Simulateur de consommation électrique",[("Puissance moyenne (W)",1500),("Heures de marche par jour",2),("Nombre de jours",30),("Prix TTC du kWh (€)",0.22)],"if(b>24||!Number.isInteger(c)||c<1)return 'Vérifiez les heures (0 à 24) et les jours entiers (1 ou plus).';const k=a*b*c/1000;return fmt.format(k)+' kWh · '+eur(k*d)+' hors abonnement'", "Tarif fictif à remplacer par le vôtre. Pour 15 minutes, saisissez 0,25 heure. Calcul à puissance constante."),
     JARDIN: ("Simulateur du crédit d’impôt jardinage",[("Entretien éligible payé cette année (€)",5200),("Aides à déduire, hors avance fiscale (€)",400),("Plafond global encore disponible avant jardinage (€)",4400),("Avance fiscale déjà reçue pour ces travaux (€)",0)],"if(b>a)return 'Les aides dépassent la dépense. Vérifiez vos montants.';const base=Math.min(a-b,5000,c);return 'Base : '+eur(base)+' · Crédit estimé : '+eur(base/2)+' · Écart après avance : '+eur(base/2-d)", "Revenus 2026. Cumulez les petits travaux éligibles du foyer. Base limitée à 5 000 € et au plafond de dépenses restant, puis multipliée par 50 %. Exemple hors plafonnement global des avantages fiscaux. Un écart négatif signale une avance à vérifier, sans préjuger du solde fiscal.")
@@ -76,6 +79,7 @@ def enrich(out):
     from pathlib import Path
     shutil.copytree(Path(__file__).parent / "floy_documents", out / "documents", dirs_exist_ok=True)
     additions = {k:calculator(k) for k in TOOLS}
+    additions[floy_dec10.FUEL] += '<p><a download href="/documents/comparatif-trajets.xlsx">Télécharger le comparatif de trajets avec carburant, péages et parking (Excel)</a></p>'
     additions[NOEL] += '<p><a download href="/documents/budget-fetes.xlsx">Télécharger le tableau Excel avec formules (XLSX)</a></p>'
     additions[EAU] = """<h2>Déclarer maintenant, compléter le dossier ensuite</h2><p>Ne retardez pas le premier signalement pour attendre tous les devis. Dans le modèle, indiquez « origine à confirmer » si la cause est inconnue. Exemple de suivi : le 8, envoi de trois photos et du descriptif. Le 9, ajout de la facture d’intervention au même dossier. Le 12, envoi du devis avec le numéro de sinistre. Conservez une copie datée de chaque envoi.</p><p><a download href="/documents/declaration-degat-des-eaux.txt">Modèle de déclaration à compléter (TXT)</a> · <a download href="/documents/inventaire-sinistre.pdf">Inventaire des dommages à imprimer (PDF)</a></p>"""
     additions[AVIS] = """<h2>Vérifier un avis d’imposition avec Verif Avis</h2><p><a href="https://www.impots.gouv.fr/verifavis2-api/front">Vérifier sur impots.gouv.fr</a></p><p>Préparez le <strong>numéro fiscal</strong> et la <strong>référence de l’avis</strong> qui figurent sur le même document. Saisissez-les dans le service officiel, puis comparez les informations affichées avec celles de l’avis présenté.</p><dl><dt><strong>Un bailleur vous demande le dernier avis</strong></dt><dd>Le service signale si l’administration connaît un avis plus récent. Demandez alors la version à jour au titulaire du document.</dd><dt><strong>Un avis rectificatif est arrivé</strong></dt><dd>Comparez les dates d’émission pour la même année de revenus. Un avis initial peut avoir été remplacé. Demandez la version à jour avant de conclure à une anomalie.</dd><dt><strong>Le document est à jour mais le solde surprend</strong></dt><dd>Reprenez les retenues à la source et les avances séparément. Une vérification documentaire ne valide pas vos calculs.</dd></dl><p><a href="https://www.impots.gouv.fr/precisions-sur-le-service-de-verification-en-ligne">Consulter les précisions de la DGFiP</a> · <a download href="/documents/controle-avis.pdf">Imprimer la fiche de contrôle (PDF)</a></p>"""
@@ -93,6 +97,7 @@ def enrich(out):
             s=s[:pos]+block+s[pos:]
         f.write_text(s,encoding='utf-8')
     links = {
+      floy_dec10.RENT: ["blog/" + floy_dec10.VISA],
       floy_dec09.DON: ["guides/dons-associations-reduction-impot"],
       floy_dec09.REJET: ["blog/prelevement-sepa-autorise-remboursement-facture"],
       NOEL:['guides/reste-a-vivre-budget-mensuel','blog/budget-depenses-irregulieres','blog/budget-mensuel-positif-decouvert-avant-paie'],
