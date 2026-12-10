@@ -1,1 +1,21 @@
-document.addEventListener("DOMContentLoaded",()=>{const search=document.querySelector("#fb-search");if(!search)return;const buttons=[...document.querySelectorAll("[data-filter]")],cards=[...document.querySelectorAll(".fb-card[data-category]")],count=document.querySelector("#fb-count");let filter="all";const norm=s=>s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");function refresh(){const q=norm(search.value).trim().split(/\s+/);let n=0;for(const card of cards){const visible=(filter==="all"||card.dataset.category===filter)&&q.every(w=>norm(card.dataset.search).includes(w));card.hidden=!visible;if(visible)n++}count.textContent=n===0?"Aucun article correspondant":n+" article"+(n===1?"":"s")}buttons.forEach(b=>b.addEventListener("click",()=>{filter=b.dataset.filter;buttons.forEach(x=>x.setAttribute("aria-pressed",String(x===b)));refresh()}));search.addEventListener("input",refresh);refresh()});
+document.addEventListener("DOMContentLoaded", () => {
+  const search = document.querySelector("#fb-search");
+  const category = document.querySelector("#fj-category");
+  if (!search || !category) return;
+  const cards = [...document.querySelectorAll(".fb-card[data-category]")];
+  const count = document.querySelector("#fb-count");
+  const normalize = value => value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  function refresh() {
+    const words = normalize(search.value).trim().split(/\s+/);
+    let matches = 0;
+    for (const card of cards) {
+      const inCategory = category.value === "all" || card.dataset.category === category.value;
+      card.hidden = !(inCategory && words.every(word => normalize(card.dataset.search).includes(word)));
+      if (!card.hidden) matches++;
+    }
+    count.textContent = matches ? matches + (matches === 1 ? " article" : " articles") : "Aucun article correspondant";
+  }
+  search.addEventListener("input", refresh);
+  category.addEventListener("change", refresh);
+  refresh();
+});
