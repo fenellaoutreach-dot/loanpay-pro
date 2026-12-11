@@ -383,6 +383,118 @@ def improve_coverage_pages(paths):
         file.write_text(content, encoding="utf-8")
     return len(COVERAGE_CONTENT)
 
+
+# Search Console priority pages, editorial review 11 December 2026.
+SEO_DAY = "2026-12-11"
+SEO_MICRO = "micro-entrepreneur-compte-dedie-seuil-frais-rapprochement"
+SEO_CREDIT = "/guides/credit-renouvelable-suivre-solde/"
+SEO_AUTO = "/car-loan-calculator/"
+SEO_DONS = "/guides/dons-associations-reduction-impot/"
+SEO_DEBT = "/guides/surendettement-preparer-dossier/"
+SEO_MICRO_PATH = "/blog/" + SEO_MICRO + "/"
+SEO_META = {
+    SEO_CREDIT: ("Crédit renouvelable (revolving) : coût et fonctionnement", "Comment fonctionne un crédit renouvelable, combien il coûte et comment le suspendre ou le résilier. Exemple chiffré sur 2 000 €."),
+    SEO_AUTO: ("Simulation crédit auto : mensualité et coût", "Simulez votre crédit auto neuf ou d’occasion : mensualité, intérêts totaux et tableau d’amortissement, avec apport et reprise. Gratuit, sans compte."),
+    SEO_DONS: ("Don à une association : réduction d’impôt 66 % ou 75 %", "Taux de 66 % ou 75 %, plafonds, reçu et déclaration : ce qu’un don à une association change sur votre impôt, avec des exemples simples."),
+    SEO_DEBT: ("Dossier de surendettement : démarches et compte bancaire", "Préparer son dossier Banque de France : conditions, pièces, délais, FICP et droits sur votre compte bancaire. Démarches officielles expliquées."),
+    SEO_MICRO_PATH: ("Micro-entrepreneur : le compte pro est-il obligatoire ?", "Pas de compte pro imposé, mais un compte dédié au-delà de 10 000 € de chiffre d’affaires deux années de suite. Règles et frais à comparer.")
+}
+SEO_LINKS = {
+    SEO_DEBT: (SEO_CREDIT, "coût d’un crédit renouvelable"),
+    SEO_CREDIT: (SEO_DEBT, "dossier de surendettement"),
+    "/blog/achat-voiture-occasion-carte-grise-budget-complet/": (SEO_AUTO, "simulation crédit auto"),
+    "/blog/dons-report-cinq-ans-plafond-revenu-imposable/": (SEO_DONS, "réduction d’impôt pour un don"),
+    "/blog/micro-entreprise-franchise-tva-seuils-2026-factures/": (SEO_MICRO_PATH, "compte pro obligatoire en micro-entreprise"),
+}
+SEO_MICRO_ANSWER = "Non : un abonnement bancaire professionnel n’est pas imposé en tant que tel. Un compte réservé à l’activité devient obligatoire si le chiffre d’affaires annuel excède 10 000 € deux années de suite, ou dès le début d’une activité commerciale, quel que soit le chiffre d’affaires. Il peut s’agir d’un compte courant distinct si les conditions de la banque le permettent. Sa dénomination doit comporter « entrepreneur individuel » ou « EI »."
+
+def seo_priority_register():
+    post = next(p for p in POSTS if p[0] == SEO_MICRO)
+    post[2], post[3] = SEO_META[SEO_MICRO_PATH]
+    post[7][2][0] = "Quels frais pour un compte d’auto-entrepreneur ?"
+    REVISED[SEO_MICRO] = max(REVISED.get(SEO_MICRO, ""), SEO_DAY + "T11:00:00Z")
+    import floy_blog
+    floy_blog.SOURCE_CONSULTED[SEO_MICRO] = SEO_DAY
+    for path in SEO_LINKS:
+        if path.startswith("/blog/"):
+            slug = path.strip("/").split("/")[-1]
+            REVISED[slug] = max(REVISED.get(slug, ""), SEO_DAY + "T11:00:00Z")
+
+def seo_table(headers, rows):
+    return '<div class="tablewrap"><table><thead><tr>' + ''.join('<th scope="col">'+escape(h)+'</th>' for h in headers) + '</tr></thead><tbody>' + ''.join('<tr>'+''.join('<td>'+escape(cell)+'</td>' for cell in row)+'</tr>' for row in rows) + '</tbody></table></div>'
+
+def seo_once(s, marker, replacement):
+    if marker not in s:
+        raise ValueError("SEO anchor missing: " + marker)
+    return s.replace(marker, replacement, 1)
+
+def seo_priority_page(s, path, known_paths):
+    if path in SEO_META:
+        title, desc = SEO_META[path]
+        old_h1 = re.search(r'<h1\b[^>]*>(.*?)</h1>', s, re.S).group(1)
+        h1 = "Simulation de crédit auto" if path == SEO_AUTO else title
+        s = re.sub(r'<title>.*?</title>', lambda _: '<title>'+escape(title)+' | Floy Finance</title>', s, count=1, flags=re.S)
+        s = re.sub(r'(<h1\b[^>]*>).*?(</h1>)', lambda m:m[1]+escape(h1)+m[2], s, count=1, flags=re.S)
+        def meta(m):
+            tag=m.group(0)
+            k=re.search(r'\b(?:name|property)=["\x27](description|og:title|og:description|twitter:title|twitter:description)["\x27]', tag)
+            if not k: return tag
+            value=title if k[1].endswith("title") else desc
+            return re.sub(r'\bcontent="[^"]*"', lambda _: 'content="'+escape(value,quote=True)+'"', tag, count=1)
+        s=re.sub(r'<meta\b[^>]*>',meta,s)
+        def structured(m):
+            data=json.loads(m[2])
+            nodes=data.get("@graph",[data]) if isinstance(data,dict) else data
+            for node in nodes:
+                typ=node.get("@type")
+                if typ in ("Article","BlogPosting","NewsArticle"):
+                    node.update(headline=title,description=desc,dateModified=SEO_DAY if path!=SEO_MICRO_PATH else REVISED[SEO_MICRO])
+                elif typ in ("WebPage","SoftwareApplication","WebApplication"):
+                    node.update(name=title,description=desc)
+                elif typ=="BreadcrumbList" and node.get("itemListElement"):
+                    node["itemListElement"][-1]["name"]=h1
+            return m[1]+json.dumps(data,ensure_ascii=False).replace("<",r"\u003c")+m[3]
+        s=re.sub(r'(<script\b[^>]*type="application/ld\+json"[^>]*>)(.*?)(</script>)',structured,s,flags=re.S)
+        if path in (SEO_CREDIT,SEO_DONS,SEO_DEBT):
+            s=re.sub(r'(Source[s]? consultée[s]? le <time datetime=")[^"]+(">)[^<]+(</time>)',lambda m:m[1]+SEO_DAY+m[2]+"11 décembre 2026"+m[3],s,count=1)
+        if path==SEO_CREDIT:
+            answer="Un crédit renouvelable (ou revolving) donne accès à une somme réutilisable : les remboursements du capital libèrent à nouveau une partie de la réserve. Les intérêts portent sur le montant utilisé. Vous pouvez demander une réduction de la réserve, sa suspension ou la fin du contrat ; le capital déjà emprunté reste à rembourser."
+            s=seo_once(s,"</h1>","</h1><p>"+escape(answer)+"</p>")
+            table=seo_table(["Critère","Crédit renouvelable","Prêt amortissable"],[["Montant","Réserve reconstituée par les remboursements","Capital fixé à la souscription"],["Échéancier","Évolue selon les utilisations","Prévu au contrat, sous réserve des modifications convenues"],["Taux","Révisable","Fixe ou variable selon le contrat"]])
+            s=seo_once(s,"<h2>Analyser une échéance</h2>",'<h2>Crédit renouvelable ou prêt amortissable : quelle différence ?</h2>'+table+'<p>Comparez le TAEG, la durée et la somme totale à payer. Un plafond disponible ne constitue pas un revenu.</p><h2>Analyser une échéance</h2>')
+        elif path==SEO_AUTO:
+            import math
+            rows=[]
+            for n in (48,60,72):
+                rate=.05/12
+                monthly=16000*rate/(1-(1+rate)**(-n))
+                fmt=lambda v: format(v,",.2f").replace(","," ").replace(".",",")+" €"
+                rows.append([str(n)+" mois",fmt(monthly),fmt(monthly*n-16000)])
+            section='<section class="article" id="seo-auto-exemple"><h2>Exemple : 16 000 € empruntés à 5 % par an</h2>'+seo_table(["Durée","Mensualité","Intérêts totaux"],rows)+'<p>Taux nominal fixe fictif, hors frais et assurance. Les intérêts sont calculés avant arrondi des mensualités. Une durée plus longue réduit ici la mensualité mais augmente les intérêts.</p></section>'
+            s=seo_once(s,'<section class="article"><h2>Estimer le coût du financement automobile</h2>',section+'<section class="article"><h2>Estimer le coût du financement automobile</h2>')
+            s=seo_once(s,'<h2>Questions fréquentes</h2>','<h2>Questions fréquentes</h2><details><summary>Peut-on simuler un crédit pour une voiture d’occasion ?</summary><p>Oui. Indiquez son prix, votre apport et la reprise nette éventuelle. Ajoutez les frais financés au capital si nécessaire ; prévoyez séparément la carte grise, l’entretien et l’assurance.</p></details><details><summary>Quelle différence entre taux nominal et TAEG ?</summary><p>Le taux nominal sert au calcul des intérêts. Le TAEG intègre les coûts requis pour obtenir le prêt, notamment les frais de dossier et l’assurance imposée le cas échéant. Notre simulation à taux nominal ne calcule pas ce TAEG complet. <a href="https://www.service-public.gouv.fr/particuliers/vosdroits/F2456">Définition officielle du TAEG</a>.</p></details>')
+            s=re.sub(r'(<select\b[^>]*id="currency"[^>]*>)(.*?)(</select>)',lambda m:m[1]+re.sub(r'\s+selected(?:="[^"]*")?','',m[2]).replace('value="EUR"','value="EUR" selected="selected"',1)+m[3],s,count=1,flags=re.S)
+        elif path==SEO_DONS:
+            table=seo_table(["Organisme éligible","Taux de réduction","Plafond pour les dons de 2026"],[["Intérêt général / utilité publique","66 %","20 % du revenu imposable"],["Aide aux personnes en difficulté ou aux victimes de violences domestiques","75 % puis 66 %","75 % sur les premiers 2 000 € ; fraction excédentaire au régime de 66 %"]])
+            s=seo_once(s,"</h1>","</h1><p>Pour les dons éligibles versés en 2026, le taux ordinaire est de 66 %. Certaines associations d’aide bénéficient du taux majoré de 75 %.</p>"+table+"<p>Un don éligible de 200 € au taux ordinaire donne 132 € de réduction théorique. Un don de 2 200 € relevant du régime d’aide donne 1 500 € + 132 €, soit 1 632 €, si les conditions de plafond et d’impôt sont remplies. Le plafond majoré de 2 000 € est commun aux dons concernés ; le montant retenu à 75 % est hors plafond ordinaire de 20 %. Les excédents du plafond de 20 % peuvent être reportés sur cinq ans.</p>")
+            s=seo_once(s,"<h2>Conserver les justificatifs</h2>",'<h2>Quelle case remplir ?</h2><p>Pour la déclaration 2027 des revenus et dons 2026, l’aide du simulateur DGFiP indique la case 7UF pour les dons ordinaires français, et 7UD pour les organismes français d’aide aux personnes en difficulté ou de lutte contre les violences domestiques. Déclarez les versements dans leur catégorie sans les compter deux fois : le calcul fiscal traite la fraction au-delà de 2 000 €. Pour certains dons européens, les rubriques 7VA et 7VC sont distinctes. Vérifiez le formulaire définitif lors de l’ouverture de la déclaration au printemps 2027 ; les dons spécifiques (par exemple Chambord) ont leurs propres règles. <a href="https://simulateur-ir-ifi.impots.gouv.fr/calcul_impot/2027/aides/reductions_s.htm">DGFiP — aide aux réductions 2027</a> · <a href="https://www.service-public.gouv.fr/particuliers/vosdroits/F426">Service Public — dons</a>.</p><h2>Conserver les justificatifs</h2>')
+        elif path==SEO_DEBT:
+            s=seo_once(s,"<h2>Pendant l'instruction</h2>",'<h2>Quel compte bancaire en cas de surendettement ?</h2><p>Après une décision de recevabilité, la banque doit conserver le compte de dépôt sur lequel arrivent vos revenus ; le surendettement seul ne justifie pas sa fermeture. Elle doit vous proposer une offre adaptée à la fragilité financière, à 3 € par mois au plus hors incidents, comprenant notamment une carte à autorisation systématique, des virements et des prélèvements. Pour les neuf catégories de frais d’incident couvertes par cette offre, les plafonds sont de 20 € par mois et 200 € par an. Demandez les conditions écrites à votre banque. <a href="https://www.service-public.gouv.fr/particuliers/vosdroits/F22131">Obligations de la banque</a>.</p><h2>Après le dépôt : ce qui se passe</h2><p>Le dépôt entraîne une inscription au FICP. La commission dispose en principe de trois mois pour examiner la recevabilité et orienter le dossier. Avant la décision, continuez à régler les charges courantes et les crédits, sauf mesure spécifique de suspension, et évitez de contracter de nouvelles dettes. Après la recevabilité, les règles de paiement des dettes antérieures changent : suivez la notification et continuez les dépenses courantes autorisées. Banque de France : 34 14. <a href="https://www.service-public.gouv.fr/particuliers/vosdroits/F134">Dépôt du dossier</a> · <a href="https://www.service-public.gouv.fr/particuliers/vosdroits/F34642">Effets de la recevabilité</a>.</p><h2>Pendant l’instruction</h2>')
+        elif path==SEO_MICRO_PATH:
+            s=seo_once(s,"</h1>","</h1><p>"+escape(SEO_MICRO_ANSWER)+"</p>")
+            table=seo_table(["Virements mensuels","Offre A : 8 €/mois + 0,30 €/virement","Offre B : 14 €/mois"],[["5","114 €/an","168 €/an"],["20","168 €/an","168 €/an"]])
+            marker="<h2>Quels frais pour un compte d’auto-entrepreneur ?</h2>"
+            s=seo_once(s,marker,marker+table)
+    if path in SEO_LINKS:
+        target,label=SEO_LINKS[path]
+        if target not in known_paths:
+            raise ValueError("SEO link target missing: "+target)
+        link='<p>À consulter : <a href="'+target+'">'+escape(label)+'</a>.</p>'
+        anchor="<h2>Source et limites</h2>" if path.startswith("/blog/") else "<h2>Source officielle et limites</h2>"
+        s=seo_once(s,anchor,link+anchor)
+    return s
+
+
 def build():
     if OUT.exists(): shutil.rmtree(OUT)
     OUT.mkdir()
@@ -428,6 +540,7 @@ def build():
             slug = key.split("/")[-1]
             REVISED[slug] = max(REVISED.get(slug, ""), "2026-12-07T13:52:00Z")
     floy_pratique.register()
+    seo_priority_register()
     blog_paths = build_blog(OUT, BASE)
     if INDEXING_ENABLED:
         for path in blog_paths:
@@ -452,6 +565,7 @@ def build():
     for path in paths:
         file = OUT / path.lstrip("/") / "index.html"
         content = file.read_text(encoding="utf-8")
+        content = seo_priority_page(content, path, known_paths)
         normalized = canonicalize_page_links(floy_corporate.apply_layout(content, path), path, known_paths)
         # Give returning readers the current workspace stylesheet after a theme update.
         normalized = re.sub(r'(href="(?:[^"?#]*/)?workspace\.css)(?:\?[^"]*)?"', r'\1?v=20261210-editorial"', normalized)
@@ -459,8 +573,14 @@ def build():
         normalized = re.sub(r'<meta\b[^>]*\bname=["\x27]google-adsense-account["\x27][^>]*>', '', normalized, flags=re.I)
         if INDEXING_ENABLED:
             normalized = re.sub(r'</head>', '<meta name="google-adsense-account" content="ca-pub-8840732022208684">' + '</head>', normalized, count=1, flags=re.I)
-        if normalized != content:
+        if normalized != file.read_text(encoding="utf-8"):
             file.write_text(normalized, encoding="utf-8")
+    for element in sitemap.getroot().findall(NS+"url"):
+        loc = element.find(NS+"loc")
+        if loc is not None and loc.text and loc.text[len(BASE):] in (set(SEO_META) | set(SEO_LINKS)):
+            lastmod = element.find(NS+"lastmod")
+            if lastmod is None: lastmod = ET.SubElement(element, NS+"lastmod")
+            lastmod.text = SEO_DAY
     ET.register_namespace("",NS[1:-1])
     sitemap.write(OUT/"sitemap.xml",encoding="utf-8",xml_declaration=True)
     # Public IndexNow ownership key: production only; never submit preview URLs.
