@@ -38,7 +38,11 @@ CATEGORY = {"Fiscalité":"8962449","Banques":"8937438","Immobilier":"36770599","
             "Entreprises":"34164498","Micro-entreprise":"34164498","Business":"34164498",
             "Assurances":"8962449","Paiements":"8937438","Banques et crédit":"8937438"}
 
+NEWS_PHOTOS = {"fed-hausse-taux-decembre-2026-dollar-credit":"36755611","bns-taux-zero-decembre-2026-franc-suisse":"29726524","hong-kong-fps-unionpay-paiements-qr-decembre-2026":"8937438","petrole-brent-wti-stocks-americains-decembre-2026":"9216590","nissan-investissement-usines-americaines-14-milliard-decembre-2026":"8962449"}
+
 def photo_id(slug, category):
+    if slug in NEWS_PHOTOS:
+        return NEWS_PHOTOS[slug]
     for photo, words in SUBJECTS:
         if any(word in slug for word in words):
             return photo
