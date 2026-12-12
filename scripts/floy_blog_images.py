@@ -40,6 +40,9 @@ CATEGORY = {"Fiscalité":"8962449","Banques":"8937438","Immobilier":"36770599","
 
 NEWS_PHOTOS = {"fed-hausse-taux-decembre-2026-dollar-credit":"36755611","bns-taux-zero-decembre-2026-franc-suisse":"29726524","hong-kong-fps-unionpay-paiements-qr-decembre-2026":"8937438","petrole-brent-wti-stocks-americains-decembre-2026":"9216590","nissan-investissement-usines-americaines-14-milliard-decembre-2026":"8962449"}
 
+PHOTOS["pib-uk-octobre"] = "PIB réel britannique, août 0,0 %, septembre +0,2 %, octobre 0,0 % sur un mois. Source : ONS."
+NEWS_PHOTOS["pib-royaume-uni-octobre-2026-croissance-ons"] = "pib-uk-octobre"
+
 def photo_id(slug, category):
     if slug in NEWS_PHOTOS:
         return NEWS_PHOTOS[slug]
