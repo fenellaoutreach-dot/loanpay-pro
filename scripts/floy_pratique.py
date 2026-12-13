@@ -5,6 +5,7 @@ import floy_dec09
 import floy_dec10
 import floy_dec11
 import floy_dec12
+import floy_dec13
 
 NOEL = "budget-noel-cadeaux-repas-sans-decouvert"
 KWH = "calcul-consommation-electrique-appareil-kwh-euros"
@@ -58,9 +59,11 @@ def register():
     floy_dec10.register(blog)
     floy_dec11.register(blog)
     floy_dec12.register(blog)
+    floy_dec13.register(blog)
     blog.REVISED[AVIS] = max(blog.REVISED[AVIS], "2026-12-09T12:14:00Z")
 
 TOOLS = {
+    floy_dec13.RET: floy_dec13.TOOL,
     floy_dec10.FUEL: floy_dec10.FUEL_TOOL,
     NOEL: ("Quel budget reste-t-il pour les cadeaux ?",[("Solde disponible (€)",1120),("Débits en attente hors solde (€)",170),("Besoins courants à venir (€)",670),("Marge à préserver (€)",100),("Repas, trajet et livraison (€)",120)],"const r=a-b-c-d-e;return r<0?'Manque à couvrir : '+eur(-r):'Disponible pour les cadeaux : '+eur(r)", "Saisissez les montants restant à payer avant votre prochain revenu. Un remboursement attendu reste exclu tant qu’il n’est pas crédité."),
     KWH: ("Simulateur de consommation électrique",[("Puissance moyenne (W)",1500),("Heures de marche par jour",2),("Nombre de jours",30),("Prix TTC du kWh (€)",0.22)],"if(b>24||!Number.isInteger(c)||c<1)return 'Vérifiez les heures (0 à 24) et les jours entiers (1 ou plus).';const k=a*b*c/1000;return fmt.format(k)+' kWh · '+eur(k*d)+' hors abonnement'", "Tarif fictif à remplacer par le vôtre. Pour 15 minutes, saisissez 0,25 heure. Calcul à puissance constante."),
@@ -83,6 +86,7 @@ def enrich(out):
     from pathlib import Path
     shutil.copytree(Path(__file__).parent / "floy_documents", out / "documents", dirs_exist_ok=True)
     additions = {k:calculator(k) for k in TOOLS}
+    additions[floy_dec13.RET] += '<p><a download href="/documents/deux-budgets-retraite.xlsx">Télécharger le comparatif de deux budgets de retraite (Excel)</a></p>'
     additions[floy_dec10.FUEL] += '<p><a download href="/documents/comparatif-trajets.xlsx">Télécharger le comparatif de trajets avec carburant, péages et parking (Excel)</a></p>'
     additions[NOEL] += '<p><a download href="/documents/budget-fetes.xlsx">Télécharger le tableau Excel avec formules (XLSX)</a></p>'
     additions[EAU] = """<h2>Déclarer maintenant, compléter le dossier ensuite</h2><p>Ne retardez pas le premier signalement pour attendre tous les devis. Dans le modèle, indiquez « origine à confirmer » si la cause est inconnue. Exemple de suivi : le 8, envoi de trois photos et du descriptif. Le 9, ajout de la facture d’intervention au même dossier. Le 12, envoi du devis avec le numéro de sinistre. Conservez une copie datée de chaque envoi.</p><p><a download href="/documents/declaration-degat-des-eaux.txt">Modèle de déclaration à compléter (TXT)</a> · <a download href="/documents/inventaire-sinistre.pdf">Inventaire des dommages à imprimer (PDF)</a></p>"""

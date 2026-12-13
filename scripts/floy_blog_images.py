@@ -43,6 +43,9 @@ NEWS_PHOTOS = {"fed-hausse-taux-decembre-2026-dollar-credit":"36755611","bns-tau
 PHOTOS["pib-uk-octobre"] = "PIB réel britannique, août 0,0 %, septembre +0,2 %, octobre 0,0 % sur un mois. Source : ONS."
 NEWS_PHOTOS["pib-royaume-uni-octobre-2026-croissance-ons"] = "pib-uk-octobre"
 
+PHOTOS["nasdaq-decembre"] = "Nasdaq-100 : les cinq entrées et cinq sorties prévues le 21 décembre 2026."
+NEWS_PHOTOS["nasdaq-100-cinq-entrees-recomposition-decembre-2026"] = "nasdaq-decembre"
+
 def photo_id(slug, category):
     if slug in NEWS_PHOTOS:
         return NEWS_PHOTOS[slug]
