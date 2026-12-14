@@ -495,6 +495,71 @@ def seo_priority_page(s, path, known_paths):
     return s
 
 
+
+# User-supplied advertising placements. Production only; no network calls in build or CI.
+FLOY_AD_CSS = "/* Floy advertising: non-overlay, responsive and isolated. */\n.floy-ad-slot[hidden],.floy-ad-consent[hidden]{display:none!important}\n.floy-ad-slot{box-sizing:border-box;max-width:100%;min-width:0;width:100%;margin:30px auto;display:grid;justify-items:center;gap:8px;overflow:hidden;text-align:center;clear:both}\n.floy-ad-slot .floy-ad-label{font:500 11px/1.4 system-ui,sans-serif;letter-spacing:.07em;text-transform:uppercase;color:var(--muted,#556575)}\n.floy-ad-host{display:flex;justify-content:center;width:100%;max-width:100%;min-width:0;overflow:hidden}\n.floy-ad-host iframe{display:block;border:0;max-width:100%;flex:none;background:transparent}\n.floy-ad-slot[data-placement=rail-long],.floy-ad-slot[data-placement=rail-short]{margin:36px auto}\n.floy-ad-consent{position:fixed;z-index:1000;left:16px;right:16px;bottom:16px;width:auto;max-width:680px;margin:auto;box-sizing:border-box;background:var(--surface,#fff);color:var(--ink,#14263a);border:1px solid var(--line,#dce2e8);padding:16px 20px;border-radius:10px;box-shadow:0 8px 36px #0002;font:14px/1.5 system-ui,sans-serif}\n.floy-ad-consent p{margin:0 0 10px;color:inherit}.floy-ad-consent a{color:var(--accent,#205bab);text-decoration:underline}\n.floy-ad-consent-actions{display:flex;gap:10px;flex-wrap:wrap}\n.floy-ad-consent-actions button,.floy-ad-settings{font:600 13px/1.4 system-ui,sans-serif;cursor:pointer;min-height:42px;color:var(--ink,#14263a);background:var(--surface2,#f3f6fa);border:1px solid var(--line,#dce2e8);border-radius:5px;padding:9px 14px}\n.floy-ad-consent-actions button{flex:1;min-width:116px}.floy-ad-settings{margin:12px auto;display:block}\n@media(max-width:600px){.floy-ad-consent{left:8px;right:8px;bottom:8px;padding:12px 14px}.floy-ad-slot{margin:22px auto}}\n@media print{.floy-ad-slot,.floy-ad-consent,.floy-ad-settings{display:none!important}}\n"
+FLOY_AD_JS = "/* No advertising requests until a visitor explicitly allows them.\n * Each tag runs in an opaque-origin sandbox, never in the calculator document.\n */\n(() => {\n  'use strict';\n  const placements = {\n    native: {key:'606f46f526754a8f6a84c36cfda87cbd',w:0,h:320,kind:21},\n    rectangle:{key:'977b4d7fefc2315a2616efd4a9159cff',w:300,h:250,kind:22},\n    skyscraper:{key:'a717db73f8ba37ea0043becd5d473d86',w:160,h:600,kind:22},\n    leaderboard:{key:'220ae9d3a2122b923f4978c0187f4605',w:728,h:90,kind:22},\n    mobile:{key:'dab1bdff554df1fad0df3cad8bac5ecc',w:320,h:50,kind:22},\n    banner:{key:'1196cff783073a7eac741dbb9dd19039',w:468,h:60,kind:22},\n    smallsky:{key:'dbc473085dda763c68b2da0cf4bc6a7d',w:160,h:300,kind:22}\n  };\n  const storageKey='floy-ad-preferences-v1';\n  const duration=180*24*60*60*1000;\n  const slots=[...document.querySelectorAll('.floy-ad-slot')];\n  const settings=document.querySelector('.floy-ad-settings');\n  const panel=document.querySelector('.floy-ad-consent');\n  if(!panel || !settings)return;\n  let allowed=false, choice=null, observer=null;\n  function getChoice(){\n    try {const v=JSON.parse(localStorage.getItem(storageKey)||'null');return v && (v.value==='yes'||v.value==='no') && v.until>Date.now()?v.value:null;} catch(_){return null;}\n  }\n  function save(value){choice=value;try{localStorage.setItem(storageKey,JSON.stringify({value,until:Date.now()+duration}));}catch(_){}}\n  function select(slot){\n    const parent=slot.parentElement;\n    if(!parent)return null;\n    const available=Math.floor(parent.getBoundingClientRect().width) - parseFloat(getComputedStyle(parent).paddingLeft||0) - parseFloat(getComputedStyle(parent).paddingRight||0);\n    const type=slot.dataset.placement;\n    if(type==='horizontal')return available>=728?'leaderboard':available>=468?'banner':available>=320?'mobile':null;\n    if(type==='rectangle')return available>=300?'rectangle':null;\n    if(type==='native')return available>=300?'native':null;\n    if(type==='rail-long')return window.innerWidth>=1100&&available>=160?'skyscraper':null;\n    if(type==='rail-short')return window.innerWidth>=1100&&available>=160?'smallsky':null;\n    return null;\n  }\n  function htmlFor(ad){\n    const url='https://bauval.org/'+ad.kind+'/'+ad.key;\n    const script='<scr'+'ipt';\n    const end='</scr'+'ipt>';\n    const markup=ad.kind===21\n      ? '<div id=\"container-'+ad.key+'\"></div>'+script+' async data-cfasync=\"false\" src=\"'+url+'\">'+end\n      : script+'>var atOptions='+JSON.stringify({key:ad.key,format:'iframe',height:ad.h,width:ad.w,params:{}})+';'+end+script+' data-cfasync=\"false\" src=\"'+url+'\">'+end;\n    return '<!doctype html><html lang=\"fr\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><style>html,body{margin:0;padding:0;background:transparent;overflow:hidden}body{width:100%;text-align:center}iframe{max-width:100%;border:0}</style></head><body>'+markup+'</body></html>';\n  }\n  function mount(slot){\n    if(!allowed||slot.hidden||slot.dataset.loaded)return;\n    const type=select(slot), ad=placements[type];\n    if(!ad)return;\n    const host=slot.querySelector('.floy-ad-host');\n    const frame=document.createElement('iframe');\n    frame.title='Publicité — réseau externe';\n    frame.setAttribute('sandbox','allow-scripts allow-popups allow-popups-to-escape-sandbox');\n    frame.referrerPolicy='strict-origin';\n    frame.width=ad.w||Math.floor(host.getBoundingClientRect().width);\n    frame.height=ad.kind===21&&window.innerWidth<600?380:ad.h;\n    frame.loading='lazy';\n    frame.srcdoc=htmlFor(ad);\n    host.appendChild(frame);\n    slot.dataset.loaded=type;\n  }\n  function clear(){\n    if(observer){observer.disconnect();observer=null;}\n    for(const slot of slots){slot.querySelector('.floy-ad-host').replaceChildren();delete slot.dataset.loaded;slot.hidden=true;}\n  }\n  function enable(){\n    clear();\n    allowed=true;\n    if('IntersectionObserver' in window){\n      observer=new IntersectionObserver(entries=>{for(const entry of entries)if(entry.isIntersecting){mount(entry.target);observer.unobserve(entry.target);}}, {rootMargin:'240px 0px'});\n    }\n    for(const slot of slots){\n      const type=select(slot);\n      if(!type)continue;\n      slot.hidden=false;\n      const ad=placements[type];\n      slot.querySelector('.floy-ad-host').style.minHeight=(ad.kind===21&&window.innerWidth<600?380:ad.h)+'px';\n      if(observer)observer.observe(slot);else mount(slot);\n    }\n  }\n  function apply(value){\n    save(value);panel.hidden=true;\n    if(value==='yes')enable();else{allowed=false;clear();}\n    settings.textContent='Préférences publicitaires';\n  }\n  panel.querySelector('[data-floy-choice=yes]').addEventListener('click',()=>apply('yes'));\n  panel.querySelector('[data-floy-choice=no]').addEventListener('click',()=>apply('no'));\n  settings.addEventListener('click',()=>{panel.hidden=false;panel.querySelector('[data-floy-choice=no]').focus();});\n  choice=getChoice();\n  if(choice==='yes'&&slots.length)enable();\n  else if(choice===null&&slots.length)panel.hidden=false;\n  let timer;\n  window.addEventListener('resize',()=>{if(!allowed)return;clearTimeout(timer);timer=setTimeout(()=>{\n    // Avoid refreshing already served creatives on ordinary resizes.\n    for(const slot of slots){\n      const wanted=select(slot);\n      if(!wanted){if(observer)observer.unobserve(slot);slot.querySelector('.floy-ad-host').replaceChildren();delete slot.dataset.loaded;slot.hidden=true;}\n      else if(slot.hidden){slot.hidden=false;const ad=placements[wanted];slot.querySelector('.floy-ad-host').style.minHeight=(ad.kind===21&&window.innerWidth<600?380:ad.h)+'px';if(observer)observer.observe(slot);else mount(slot);}\n      else if(slot.dataset.loaded && slot.dataset.loaded!==wanted){\n        // Do not request a replacement ad merely because the viewport changed.\n        slot.hidden=true;slot.querySelector('.floy-ad-host').replaceChildren();\n      }\n    }\n  },250);});\n})();\n"
+AD_EXCLUDED = {"/about/","/contact/","/privacy/","/disclaimer/","/methodology/","/support/","/terms/"}
+AD_PRIVACY = """<section class="article" id="publicite-traceurs"><h2>Publicité et choix des traceurs</h2><p>Floy Finance propose des espaces publicitaires externes fournis via bauval.org (codes de la régie Adsterra communiqués par l’éditeur). En autorisant ces espaces, vous permettez au réseau et à ses partenaires de recevoir des informations de connexion, d’afficher et de mesurer des publicités et, selon leurs pratiques, d’utiliser des traceurs pour personnaliser les annonces et prévenir la fraude. Les scripts ne sont pas chargés avant votre autorisation. Les annonces sont isolées du document principal : les champs des simulateurs ne leur sont pas transmis par Floy.</p><p>Le refus ne limite pas l’accès aux articles et aux simulateurs. Votre choix est conservé localement pendant six mois au maximum et peut être modifié à tout moment via « Préférences publicitaires » en pied de page. Le retrait arrête le chargement de nouvelles annonces et retire les cadres affichés ; il ne supprime pas les données déjà traitées par les tiers. Pour les responsables, destinataires, durées de conservation, transferts et droits, consultez la <a href="https://adsterra.com/privacy-policy/">politique de confidentialité de la régie</a> et sa <a href="https://adsterra.com/cookies/">politique de cookies</a>. Les partenaires et les destinations publicitaires peuvent varier. Vous pouvez également écrire à <a href="mailto:contact@floy.pro">Floy Finance</a>.</p></section>"""
+AD_PANEL = """<section class="floy-ad-consent" hidden role="region" aria-label="Choix publicitaires"><p><strong>Vos choix publicitaires</strong></p><p>Avec votre accord, le réseau Adsterra (via bauval.org) et ses partenaires peuvent afficher et mesurer des publicités, utiliser des traceurs pour les personnaliser et prévenir la fraude. Vous pouvez refuser sans perdre l’accès au site ou retirer votre accord en pied de page. <a href="/privacy/#publicite-traceurs">En savoir plus</a> · <a href="https://adsterra.com/privacy-policy/">Confidentialité de la régie</a>.</p><div class="floy-ad-consent-actions"><button type="button" data-floy-choice="no">Tout refuser</button><button type="button" data-floy-choice="yes">Tout accepter</button></div></section>"""
+
+def ad_slot(placement):
+    return '<aside class="floy-ad-slot" data-placement="' + placement + '" aria-label="Publicité" hidden><span class="floy-ad-label">Publicité</span><div class="floy-ad-host"></div></aside>'
+
+def add_floy_ads(html, path):
+    # No monetisation on legal or contact pages. Consent management remains accessible.
+    if 'class="floy-ad-consent"' in html:
+        raise ValueError("Duplicate advertising integration: " + path)
+    if path == "/privacy/":
+        html = html.replace("</main>", AD_PRIVACY + "</main>", 1)
+    if path not in AD_EXCLUDED:
+        if path == "/":
+            marker = '<section id="simulateurs-france"'
+            if marker not in html:
+                raise ValueError("Homepage advertising anchor missing")
+            html = html.replace(marker, ad_slot("horizontal") + marker, 1)
+            html = html.replace("</main>", ad_slot("native") + "</main>", 1)
+        elif path == "/blog/":
+            marker = '<section class="fb-library">'
+            html = html.replace(marker, ad_slot("horizontal") + marker, 1)
+            html = html.replace("</main>", ad_slot("native") + "</main>", 1)
+        elif path.startswith("/blog/"):
+            # Leave hero and first paragraphs unobstructed. Never put ads inside a form.
+            marker = '<h2>Source et limites</h2>'
+            html = html.replace(marker, ad_slot("rectangle") + marker, 1)
+            rail = '<aside class="fb-related-tool">'
+            if rail in html:
+                end = html.find("</aside>", html.index(rail))
+                if end < 0:
+                    raise ValueError("Blog rail anchor missing: " + path)
+                html = html[:end] + ad_slot("rail-long") + html[end:]
+            html = html.replace("</main>", ad_slot("horizontal") + "</main>", 1)
+        elif path.startswith("/guides/"):
+            html = html.replace("</main>", ad_slot("rectangle") + "</main>", 1)
+        elif 'data-mode=' in html or 'class="calculator"' in html or 'class="article"' in html:
+            # Below all interactive content and its results, not next to a submit button.
+            html = html.replace("</main>", ad_slot("horizontal") + ad_slot("rail-short") + "</main>", 1)
+    html = html.replace("</head>", '<link rel="stylesheet" href="/floy-ads.css?v=1"><script defer src="/floy-ads.js?v=1"></script></head>', 1)
+    html = html.replace("</footer>", '<button class="floy-ad-settings" type="button">Préférences publicitaires</button></footer>', 1)
+    html = html.replace("</body>", AD_PANEL + "</body>", 1)
+    return html
+
+def verify_floy_ads(html, path, enabled):
+    count = html.count('class="floy-ad-slot"')
+    if not enabled:
+        if count or "/floy-ads.js" in html:
+            raise ValueError("Advertising in protected preview: " + path)
+        return
+    if count > 3 or (path in AD_EXCLUDED and count):
+        raise ValueError("Advertising density violation: " + path)
+    if html.count('class="floy-ad-consent"') != 1 or html.count('class="floy-ad-settings"') != 1:
+        raise ValueError("Advertising preference controls missing: " + path)
+    if re.search(r'<script\b[^>]*src=["\x27]https://bauval\.org', html, re.I):
+        raise ValueError("Unconditional advertising request: " + path)
+    if path == "/privacy/" and 'id="publicite-traceurs"' not in html:
+        raise ValueError("Missing advertising privacy notice")
+
+
 def build():
     if OUT.exists(): shutil.rmtree(OUT)
     OUT.mkdir()
@@ -522,6 +587,9 @@ def build():
             if p.name=="workspace.js":
                 content=re.sub(r"document\.addEventListener\('DOMContentLoaded',\(\)=>\{const footer=.*$", "", content, flags=re.M)
             (OUT/p.name).write_text(brand(content),encoding="utf-8")
+    if INDEXING_ENABLED:
+        (OUT / "floy-ads.js").write_text(FLOY_AD_JS, encoding="utf-8")
+        (OUT / "floy-ads.css").write_text(FLOY_AD_CSS, encoding="utf-8")
     for name in ("logo.svg","favicon.svg"): (OUT/name).write_text(LOGO,encoding="utf-8")
     if (ROOT/"404.html").exists():
         (OUT/"404.html").write_text(transform_html((ROOT/"404.html").read_text(encoding="utf-8"),Path("404.html")),encoding="utf-8")
@@ -573,6 +641,8 @@ def build():
         normalized = re.sub(r'<meta\b[^>]*\bname=["\x27]google-adsense-account["\x27][^>]*>', '', normalized, flags=re.I)
         if INDEXING_ENABLED:
             normalized = re.sub(r'</head>', '<meta name="google-adsense-account" content="ca-pub-8840732022208684">' + '</head>', normalized, count=1, flags=re.I)
+        if INDEXING_ENABLED:
+            normalized = add_floy_ads(normalized, path)
         if normalized != file.read_text(encoding="utf-8"):
             file.write_text(normalized, encoding="utf-8")
     for element in sitemap.getroot().findall(NS+"url"):
@@ -601,6 +671,7 @@ def build():
         rel=Path(path.lstrip("/"))/"index.html"
         s=(OUT/rel).read_text(encoding="utf-8")
         p=Page(s)
+        verify_floy_ads(s, path, INDEXING_ENABLED)
         adsense_tags = re.findall(r'<meta\b[^>]*\bname=["\x27]google-adsense-account["\x27][^>]*>', s, flags=re.I)
         if adsense_tags != (['<meta name="google-adsense-account" content="ca-pub-8840732022208684">'] if INDEXING_ENABLED else []):
             issues.append(f"{path}: AdSense publisher verification mismatch")
