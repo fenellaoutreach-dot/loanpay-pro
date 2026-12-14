@@ -46,6 +46,9 @@ NEWS_PHOTOS["pib-royaume-uni-octobre-2026-croissance-ons"] = "pib-uk-octobre"
 PHOTOS["nasdaq-decembre"] = "Nasdaq-100 : les cinq entrées et cinq sorties prévues le 21 décembre 2026."
 NEWS_PHOTOS["nasdaq-100-cinq-entrees-recomposition-decembre-2026"] = "nasdaq-decembre"
 
+PHOTOS["tankan-decembre"] = "Tankan des grandes entreprises : industrie de +24 à +27, hors industrie de +35 à +36 entre septembre et décembre 2026."
+NEWS_PHOTOS["japon-tankan-decembre-2026-confiance-industrie"] = "tankan-decembre"
+
 def photo_id(slug, category):
     if slug in NEWS_PHOTOS:
         return NEWS_PHOTOS[slug]
