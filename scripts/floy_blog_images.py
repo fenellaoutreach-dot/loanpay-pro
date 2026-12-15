@@ -49,6 +49,15 @@ NEWS_PHOTOS["nasdaq-100-cinq-entrees-recomposition-decembre-2026"] = "nasdaq-dec
 PHOTOS["tankan-decembre"] = "Tankan des grandes entreprises : industrie de +24 à +27, hors industrie de +35 à +36 entre septembre et décembre 2026."
 NEWS_PHOTOS["japon-tankan-decembre-2026-confiance-industrie"] = "tankan-decembre"
 
+PHOTOS['chine-novembre'] = 'Ventes au détail +0,5 %, valeur ajoutée industrielle +4,6 % sur un an.'
+NEWS_PHOTOS['chine-ventes-detail-production-industrielle-novembre-2026'] = 'chine-novembre'
+
+PHOTOS['empreinte-plafond'] = 'Avec 630 € déjà utilisés et une empreinte de 350 €, il reste 220 € sur un plafond de 1 200 €.'
+NEWS_PHOTOS['preautorisation-carte-plafond-hotel-station-service'] = 'empreinte-plafond'
+
+PHOTOS['capital-delais'] = 'Un mois pour faire valoir la priorité, deux ans pour demander le capital décès.'
+NEWS_PHOTOS['capital-deces-salarie-cpam-delai-priorite-demande'] = 'capital-delais'
+
 def photo_id(slug, category):
     if slug in NEWS_PHOTOS:
         return NEWS_PHOTOS[slug]
