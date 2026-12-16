@@ -8,6 +8,7 @@ import floy_dec12
 import floy_dec13
 import floy_dec14
 import floy_dec15
+import floy_dec16
 
 NOEL = "budget-noel-cadeaux-repas-sans-decouvert"
 KWH = "calcul-consommation-electrique-appareil-kwh-euros"
@@ -64,9 +65,11 @@ def register():
     floy_dec13.register(blog)
     floy_dec14.register(blog)
     floy_dec15.register(blog)
+    floy_dec16.register(blog)
     blog.REVISED[AVIS] = max(blog.REVISED[AVIS], "2026-12-09T12:14:00Z")
 
 TOOLS = {
+    floy_dec16.TAX: floy_dec16.TOOL,
     floy_dec13.RET: floy_dec13.TOOL,
     floy_dec10.FUEL: floy_dec10.FUEL_TOOL,
     NOEL: ("Quel budget reste-t-il pour les cadeaux ?",[("Solde disponible (€)",1120),("Débits en attente hors solde (€)",170),("Besoins courants à venir (€)",670),("Marge à préserver (€)",100),("Repas, trajet et livraison (€)",120)],"const r=a-b-c-d-e;return r<0?'Manque à couvrir : '+eur(-r):'Disponible pour les cadeaux : '+eur(r)", "Saisissez les montants restant à payer avant votre prochain revenu. Un remboursement attendu reste exclu tant qu’il n’est pas crédité."),
@@ -90,6 +93,7 @@ def enrich(out):
     from pathlib import Path
     shutil.copytree(Path(__file__).parent / "floy_documents", out / "documents", dirs_exist_ok=True)
     additions = {k:calculator(k) for k in TOOLS}
+    additions[floy_dec16.TAX] += '<p><a download href="/documents/comparatif-quotient-quatre.xlsx">Télécharger la feuille de comparaison du quotient (Excel)</a></p>'
     additions[floy_dec13.RET] += '<p><a download href="/documents/deux-budgets-retraite.xlsx">Télécharger le comparatif de deux budgets de retraite (Excel)</a></p>'
     additions[floy_dec10.FUEL] += '<p><a download href="/documents/comparatif-trajets.xlsx">Télécharger le comparatif de trajets avec carburant, péages et parking (Excel)</a></p>'
     additions[NOEL] += '<p><a download href="/documents/budget-fetes.xlsx">Télécharger le tableau Excel avec formules (XLSX)</a></p>'

@@ -58,6 +58,15 @@ NEWS_PHOTOS['preautorisation-carte-plafond-hotel-station-service'] = 'empreinte-
 PHOTOS['capital-delais'] = 'Un mois pour faire valoir la priorité, deux ans pour demander le capital décès.'
 NEWS_PHOTOS['capital-deces-salarie-cpam-delai-priorite-demande'] = 'capital-delais'
 
+PHOTOS['zew-decembre'] = 'Allemagne · Enquête ZEW : Anticipations +35,6 → +24,0, Situation actuelle −33,2 → −38,1.'
+NEWS_PHOTOS['allemagne-indice-zew-decembre-2026-anticipations'] = 'zew-decembre'
+
+PHOTOS['quotient-quatre'] = 'Revenu exceptionnel : Sans quotient 4 300 €, Avec quotient 3 800 €.'
+NEWS_PHOTOS['revenu-exceptionnel-quotient-quatre-comparer-impot'] = 'quotient-quatre'
+
+PHOTOS['prime-camion'] = 'Déménager en famille : Location du véhicule 390 €, Carburant et péages 110 €.'
+NEWS_PHOTOS['prime-demenagement-caf-msa-justificatifs-plafond'] = 'prime-camion'
+
 def photo_id(slug, category):
     if slug in NEWS_PHOTOS:
         return NEWS_PHOTOS[slug]
