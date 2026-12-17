@@ -9,6 +9,7 @@ import floy_dec13
 import floy_dec14
 import floy_dec15
 import floy_dec16
+import floy_dec17
 
 NOEL = "budget-noel-cadeaux-repas-sans-decouvert"
 KWH = "calcul-consommation-electrique-appareil-kwh-euros"
@@ -66,6 +67,7 @@ def register():
     floy_dec14.register(blog)
     floy_dec15.register(blog)
     floy_dec16.register(blog)
+    floy_dec17.register(blog)
     blog.REVISED[AVIS] = max(blog.REVISED[AVIS], "2026-12-09T12:14:00Z")
 
 TOOLS = {
@@ -76,6 +78,8 @@ TOOLS = {
     KWH: ("Simulateur de consommation électrique",[("Puissance moyenne (W)",1500),("Heures de marche par jour",2),("Nombre de jours",30),("Prix TTC du kWh (€)",0.22)],"if(b>24||!Number.isInteger(c)||c<1)return 'Vérifiez les heures (0 à 24) et les jours entiers (1 ou plus).';const k=a*b*c/1000;return fmt.format(k)+' kWh · '+eur(k*d)+' hors abonnement'", "Tarif fictif à remplacer par le vôtre. Pour 15 minutes, saisissez 0,25 heure. Calcul à puissance constante."),
     JARDIN: ("Simulateur du crédit d’impôt jardinage",[("Entretien éligible payé cette année (€)",5200),("Aides à déduire, hors avance fiscale (€)",400),("Plafond global encore disponible avant jardinage (€)",4400),("Avance fiscale déjà reçue pour ces travaux (€)",0)],"if(b>a)return 'Les aides dépassent la dépense. Vérifiez vos montants.';const base=Math.min(a-b,5000,c);return 'Base : '+eur(base)+' · Crédit estimé : '+eur(base/2)+' · Écart après avance : '+eur(base/2-d)", "Revenus 2026. Cumulez les petits travaux éligibles du foyer. Base limitée à 5 000 € et au plafond de dépenses restant, puis multipliée par 50 %. Exemple hors plafonnement global des avantages fiscaux. Un écart négatif signale une avance à vérifier, sans préjuger du solde fiscal.")
 }
+
+TOOLS.update(floy_dec17.TOOLS)
 
 def calculator(slug):
     title,fields,expr,note = TOOLS[slug]
