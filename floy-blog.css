@@ -65,3 +65,12 @@
  .fj-controls {grid-template-columns:1fr;gap:0}
  .workspace .fb-article-photo img {aspect-ratio:16/9}
 }
+
+/* Keep all editorial links discoverable while skipping layout and paint for
+   offscreen journal cards. The browser remembers their measured size. */
+@supports (content-visibility: auto) {
+  .fj-index .fb-card:not([hidden]) {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 180px;
+  }
+}

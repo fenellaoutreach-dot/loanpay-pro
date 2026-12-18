@@ -13,6 +13,7 @@ from floy_blog import build_blog, POSTS, PUBLISHED, REVISED
 from floy_tool_examples import EXAMPLES, REFERENCES
 import floy_pratique
 import floy_corporate
+import floy_seo
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "dist-floy"
@@ -552,8 +553,8 @@ def build_ad_frames():
 
 
 AD_EXCLUDED = {"/about/","/contact/","/privacy/","/disclaimer/","/methodology/","/support/","/terms/"}
-AD_PRIVACY = """<section class="article" id="publicite-traceurs"><h2>Publicité et choix des traceurs</h2><p>Floy Finance propose des espaces publicitaires externes fournis via bauval.org (codes de la régie Adsterra communiqués par l’éditeur). En autorisant ces espaces, vous permettez au réseau et à ses partenaires de recevoir des informations de connexion, d’afficher et de mesurer des publicités et, selon leurs pratiques, d’utiliser des traceurs pour personnaliser les annonces et prévenir la fraude. Les scripts ne sont pas chargés avant votre autorisation. Les annonces sont isolées du document principal : les champs des simulateurs ne leur sont pas transmis par Floy.</p><p>Le refus ne limite pas l’accès aux articles et aux simulateurs. Votre choix est conservé localement pendant six mois au maximum et peut être modifié à tout moment via « Préférences publicitaires » en pied de page. Le retrait arrête le chargement de nouvelles annonces et retire les cadres affichés ; il ne supprime pas les données déjà traitées par les tiers. Pour les responsables, destinataires, durées de conservation, transferts et droits, consultez la <a href="https://adsterra.com/privacy-policy/">politique de confidentialité de la régie</a> et sa <a href="https://adsterra.com/cookies/">politique de cookies</a>. Les partenaires et les destinations publicitaires peuvent varier. Vous pouvez également écrire à <a href="mailto:contact@floy.pro">Floy Finance</a>.</p></section>"""
-AD_PANEL = """<section class="floy-ad-consent" hidden role="region" aria-label="Choix publicitaires"><p><strong>Vos choix publicitaires</strong></p><p>Avec votre accord, le réseau Adsterra (via bauval.org) et ses partenaires peuvent afficher et mesurer des publicités, utiliser des traceurs pour les personnaliser et prévenir la fraude. Vous pouvez refuser sans perdre l’accès au site ou retirer votre accord en pied de page. <a href="/privacy/#publicite-traceurs">En savoir plus</a> · <a href="https://adsterra.com/privacy-policy/">Confidentialité de la régie</a>.</p><div class="floy-ad-consent-actions"><button type="button" data-floy-choice="no">Tout refuser</button><button type="button" data-floy-choice="yes">Tout accepter</button></div></section>"""
+AD_PRIVACY = """<section class="article" id="publicite-traceurs"><h2>Publicité et choix des traceurs</h2><p>Floy Finance propose des espaces publicitaires externes fournis via bauval.org (codes de la régie Adsterra communiqués par l’éditeur). En autorisant ces espaces, vous permettez au réseau et à ses partenaires de recevoir des informations de connexion, d’afficher et de mesurer des publicités et, selon leurs pratiques, d’utiliser des traceurs pour personnaliser les annonces et prévenir la fraude. Les scripts ne sont pas chargés avant votre autorisation. Les annonces sont isolées du document principal : les champs des simulateurs ne leur sont pas transmis par Floy.</p><p>Le refus ne limite pas l’accès aux articles et aux simulateurs. Votre choix est conservé localement pendant six mois au maximum et peut être modifié à tout moment via « Préférences publicitaires » en pied de page. Le retrait arrête le chargement de nouvelles annonces et retire les cadres affichés ; il ne supprime pas les données déjà traitées par les tiers. Pour les responsables, destinataires, durées de conservation, transferts et droits, consultez la <a href="https://adsterra.com/privacy-policy-managed/">politique de confidentialité de la régie</a> et sa <a href="https://adsterra.com/cookies/">politique de cookies</a>. Les partenaires et les destinations publicitaires peuvent varier. Vous pouvez également écrire à <a href="mailto:contact@floy.pro">Floy Finance</a>.</p></section>"""
+AD_PANEL = """<section class="floy-ad-consent" hidden role="region" aria-label="Choix publicitaires"><p><strong>Vos choix publicitaires</strong></p><p>Avec votre accord, le réseau Adsterra (via bauval.org) et ses partenaires peuvent afficher et mesurer des publicités, utiliser des traceurs pour les personnaliser et prévenir la fraude. Vous pouvez refuser sans perdre l’accès au site ou retirer votre accord en pied de page. <a href="/privacy/#publicite-traceurs">En savoir plus</a> · <a href="https://adsterra.com/privacy-policy-managed/">Confidentialité de la régie</a>.</p><div class="floy-ad-consent-actions"><button type="button" data-floy-choice="no">Tout refuser</button><button type="button" data-floy-choice="yes">Tout accepter</button></div></section>"""
 
 def ad_slot(placement):
     return '<aside class="floy-ad-slot" data-placement="' + placement + '" aria-label="Publicité" hidden><span class="floy-ad-label">Publicité</span><div class="floy-ad-host"></div></aside>'
@@ -689,6 +690,7 @@ def build():
     editorial_links = add_editorial_tool_links(set(paths))
     floy_pratique.enrich(OUT)
     known_paths = set(paths)
+    seo_overrides = json.loads((ROOT / 'scripts/floy_seo_overrides.json').read_text(encoding='utf-8'))
     for path in paths:
         file = OUT / path.lstrip("/") / "index.html"
         content = file.read_text(encoding="utf-8")
@@ -702,6 +704,8 @@ def build():
             normalized = re.sub(r'</head>', '<meta name="google-adsense-account" content="ca-pub-8840732022208684">' + '</head>', normalized, count=1, flags=re.I)
         if INDEXING_ENABLED:
             normalized = add_floy_ads(normalized, path)
+        normalized = floy_seo.normalize(normalized, path, seo_overrides)
+        normalized = normalized.replace('/floy-blog.css?v=journal2', '/floy-blog.css?v=journal3')
         if normalized != file.read_text(encoding="utf-8"):
             file.write_text(normalized, encoding="utf-8")
     for element in sitemap.getroot().findall(NS+"url"):
@@ -725,6 +729,10 @@ def build():
     headers += "\nhttps://:project.pages.dev/*\n  X-Robots-Tag: noindex\n\nhttps://:version.:project.pages.dev/*\n  X-Robots-Tag: noindex\n\n/404.html\n  X-Robots-Tag: noindex\n"
     if INDEXING_ENABLED:
         headers += "\n/ad-units/*\n  ! X-Frame-Options\n  Content-Security-Policy: frame-ancestors https://floy.pro https://www.floy.pro; sandbox allow-scripts allow-same-origin allow-popups\n  Referrer-Policy: origin\n  X-Robots-Tag: noindex, nofollow\n"
+    headers += "\n/images/*\n  Cache-Control: public, max-age=86400\n"
+    for asset in ("floy-corporate.css", "floy-blog.css", "floy-blog.js", "workspace.css", "style.css", "workspace.js", "app.js"):
+        headers += f"\n/{asset}\n  Cache-Control: public, max-age=3600\n"
+    headers += "\n/documents/social-floy.jpg\n  Cache-Control: public, max-age=86400\n"
     (OUT/"_headers").write_text(headers, encoding="utf-8")
     # Basic all-page verification; separate from the editorial and browser audits.
     issues=[]
@@ -773,8 +781,10 @@ def build():
                 (OUT / rel).write_text(with_breadcrumb, encoding="utf-8")
         except ValueError as e:
             issues.append(f"{path}: JSON-LD {e}")
+    seo_summary, seo_findings = floy_seo.audit(OUT, paths)
+    issues.extend(seo_findings)
     guides=sum(p.startswith("/guides/") and p!="/guides/" for p in paths)
-    report={"preview_only":not INDEXING_ENABLED,"pages":len(paths),"guides":guides,"issues":issues,"indexing_enabled":INDEXING_ENABLED,"contextual_editorial_links":editorial_links,"dated_blog_sitemap_entries":len(blog_paths)-1,"coverage_pages_improved":coverage_improved,"phase4_pages_improved":phase4_improved}
+    report={"preview_only":not INDEXING_ENABLED,"pages":len(paths),"guides":guides,"issues":issues,"indexing_enabled":INDEXING_ENABLED,"contextual_editorial_links":editorial_links,"dated_blog_sitemap_entries":len(blog_paths)-1,"coverage_pages_improved":coverage_improved,"phase4_pages_improved":phase4_improved,"seo_metadata_validation":seo_summary}
     print(json.dumps(report,ensure_ascii=False,indent=2))
     if issues: raise SystemExit(1)
 
