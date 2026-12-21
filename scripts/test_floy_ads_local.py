@@ -27,7 +27,7 @@ slot_ast=next(node for node in build_ast.body if isinstance(node,ast.FunctionDef
 slot_env={}
 exec(compile(ast.Module(body=[slot_ast],type_ignores=[]),'ad_slot','exec'),slot_env)
 slot=slot_env['ad_slot']
-top='<div class="floy-ad-top">'+slot('horizontal')+slot('native',900)+slot('rectangle',900)+'</div>'
+top='<div class="floy-ad-top">'+slot('horizontal')+slot('horizontal',900)+slot('rectangle',900)*2+'</div>'
 lending='<!doctype html><html><head><style>body{margin:0}header{height:76px}main{max-width:1160px;width:calc(100% - 32px);margin:40px auto}'+css+'</style></head><body><header></header><main>'+top+'<h1>Prêts, paiement fractionné et crédit</h1></main><section hidden class="floy-ad-consent"><button data-floy-choice="no">No</button><button data-floy-choice="yes">Yes</button></section><button class="floy-ad-settings">Preferences</button><script>'+js+'</script></body></html>'
 requests=[]
 fixture_country="FR"
@@ -88,7 +88,7 @@ try:
     assert isolated.locator('script[src*="vendor.js"]').count()==0
     assert requests.count('/vendor.js')==before
     print('PASS — standalone frame cannot start an ad')
-    for width,expected in ((1366,3),(360,1)):
+    for width,expected in ((1366,4),(900,4),(768,1),(360,1)):
       test=browser.new_context(viewport={'width':width,'height':768})
       test.route('**/*',lambda route: route.continue_() if route.request.url.startswith((PARENT,FRAME)) else route.abort())
       p2=test.new_page();p2.set_default_timeout(7000)
@@ -100,6 +100,10 @@ try:
       p2.wait_for_function(f"document.querySelectorAll('.floy-ad-slot[data-ad-status=creative-detected]').length=={expected}",timeout=10000)
       assert requests.count('/vendor.js')==before+expected
       area=p2.locator('.floy-ad-top').bounding_box();heading=p2.locator('h1').bounding_box()
+      if expected==4:
+        a,b,c,d=[f.bounding_box() for f in p2.locator('.floy-ad-host iframe').all()]
+        assert a['width']==b['width']==728 and a['y']+90<=b['y'] and b['y']+90<=c['y']
+        assert c['y']==d['y'] and c['x']+300<=d['x'] and c['width']==d['width']==300
       assert heading['y']>=area['y']+area['height']
       assert p2.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
       print(f'PASS — lending {width}px: {expected} ads above content, heading at y={heading["y"]:.0f}, no overflow')
@@ -115,15 +119,15 @@ try:
       p2.goto(PARENT+'/lending/')
       p2.wait_for_function(f"document.querySelector('.floy-ad-slot').dataset.adStatus==='{expected}'",timeout=12000)
       if expected=='creative-detected':
-        p2.wait_for_function("document.querySelectorAll('.floy-ad-slot[data-ad-status=creative-detected]').length===3",timeout=12000)
-        assert requests.count('/vendor.js')==before+3
+        p2.wait_for_function("document.querySelectorAll('.floy-ad-slot[data-ad-status=creative-detected]').length===4",timeout=12000)
+        assert requests.count('/vendor.js')==before+4
       else: assert requests.count('/vendor.js')==before
       assert p2.locator('.floy-ad-consent').is_hidden()
       assert p2.evaluate("localStorage.getItem('floy-ad-preferences-v1')") is None
       if country=='PK':
         p2.locator('.floy-ad-settings').click();p2.get_by_text('No',exact=True).click()
         p2.reload()
-        assert p2.locator('.floy-ad-slot[data-ad-status=consent-declined]').count()==3
+        assert p2.locator('.floy-ad-slot[data-ad-status=consent-declined]').count()==4
         assert p2.locator('.floy-ad-host iframe').count()==0
       print(f'PASS — {country}: {expected}; no automatic consent popup')
       test.close()
@@ -132,7 +136,7 @@ try:
     test.add_init_script("Object.defineProperty(navigator,'globalPrivacyControl',{get:()=>true})")
     test.route('**/*',lambda route: route.continue_() if route.request.url.startswith((PARENT,FRAME)) else route.abort())
     p2=test.new_page();p2.goto(PARENT+'/lending/')
-    assert p2.locator('.floy-ad-slot[data-ad-status=privacy-signal]').count()==3
+    assert p2.locator('.floy-ad-slot[data-ad-status=privacy-signal]').count()==4
     assert p2.locator('.floy-ad-host iframe').count()==0
     assert p2.locator('.floy-ad-consent').is_hidden()
     test.close()

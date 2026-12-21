@@ -499,7 +499,7 @@ def seo_priority_page(s, path, known_paths):
 
 # User-supplied advertising placements. Production only; no network calls in build or CI.
 FLOY_AD_CSS = "/* Floy advertising: non-overlay, responsive and isolated. */\n.floy-ad-slot[hidden],.floy-ad-consent[hidden]{display:none!important}\n.floy-ad-slot{box-sizing:border-box;max-width:100%;min-width:0;width:100%;margin:30px auto;display:grid;justify-items:center;gap:8px;overflow:hidden;text-align:center;clear:both}\n.floy-ad-slot .floy-ad-label{font:500 11px/1.4 system-ui,sans-serif;letter-spacing:.07em;text-transform:uppercase;color:var(--muted,#556575)}\n.floy-ad-host{display:flex;justify-content:center;width:100%;max-width:100%;min-width:0;overflow:hidden}\n.floy-ad-host iframe{display:block;border:0;max-width:100%;flex:none;background:transparent}\n.floy-ad-slot[data-placement=rail-long],.floy-ad-slot[data-placement=rail-short]{margin:36px auto}\n.floy-ad-consent{position:fixed;z-index:1000;left:16px;right:16px;bottom:16px;width:auto;max-width:680px;margin:auto;box-sizing:border-box;background:var(--surface,#fff);color:var(--ink,#14263a);border:1px solid var(--line,#dce2e8);padding:16px 20px;border-radius:10px;box-shadow:0 8px 36px #0002;font:14px/1.5 system-ui,sans-serif}\n.floy-ad-consent p{margin:0 0 10px;color:inherit}.floy-ad-consent a{color:var(--accent,#205bab);text-decoration:underline}\n.floy-ad-consent-actions{display:flex;gap:10px;flex-wrap:wrap}\n.floy-ad-consent-actions button,.floy-ad-settings{font:600 13px/1.4 system-ui,sans-serif;cursor:pointer;min-height:42px;color:var(--ink,#14263a);background:var(--surface2,#f3f6fa);border:1px solid var(--line,#dce2e8);border-radius:5px;padding:9px 14px}\n.floy-ad-consent-actions button{flex:1;min-width:116px}.floy-ad-settings{margin:12px auto;display:block}\n@media(max-width:600px){.floy-ad-consent{left:8px;right:8px;bottom:8px;padding:12px 14px}.floy-ad-slot{margin:22px auto}}\n@media print{.floy-ad-slot,.floy-ad-consent,.floy-ad-settings{display:none!important}}\n"
-FLOY_AD_CSS += '\n/* Prominent ad placements on the lending category page, not a forced ad wall. */\n.floy-ad-top{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,320px);gap:12px 20px;align-items:start;width:100%;min-width:0;margin:0;padding:0}\n.floy-ad-top:has(>.floy-ad-slot:not([hidden])){margin:0 0 22px;padding:0 0 12px;border-bottom:1px solid var(--line,#dce2e8)}\n.floy-ad-top>.floy-ad-slot{min-width:0;margin:0;padding:8px 0;align-content:start;border:0}\n.floy-ad-top>.floy-ad-slot[data-placement=horizontal]{grid-column:1/-1}\n.floy-ad-top>.floy-ad-slot[data-placement=rectangle]{align-self:start}\n.floy-ad-top:has(>.floy-ad-slot[data-placement=native][hidden])>.floy-ad-slot[data-placement=rectangle]{grid-column:1/-1}\n.floy-ad-top:has(>.floy-ad-slot[data-placement=rectangle][hidden])>.floy-ad-slot[data-placement=native]{grid-column:1/-1}\n@media(max-width:899px){.floy-ad-top{grid-template-columns:minmax(0,1fr);gap:0}.floy-ad-top>.floy-ad-slot[data-min-viewport]{display:none!important}.floy-ad-top:has(>.floy-ad-slot:not([hidden])){margin-bottom:12px;padding-bottom:6px}}\n@media print{.floy-ad-top{display:none!important}}\n'
+FLOY_AD_CSS += "\n/* Lending only. Keep both leaderboard rows centered over the rectangle pair. */\n.floy-ad-top{display:grid;width:100%;min-width:0;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;align-items:start}\n.floy-ad-top:has(>.floy-ad-slot:not([hidden])){margin:0 auto 26px;padding-bottom:18px;border-bottom:1px solid var(--line,#dce2e8)}\n.floy-ad-top>.floy-ad-slot{margin:0;padding:0;border:0;gap:3px;align-content:start}\n.floy-ad-top>[data-placement=horizontal]{grid-column:1/-1}\n.floy-ad-top>[data-placement=rectangle]{width:300px;justify-self:end}\n.floy-ad-top>[data-placement=rectangle]~[data-placement=rectangle]{justify-self:start}\n.floy-ad-top:not(:has([data-placement=rectangle]:not([hidden])~[data-placement=rectangle]:not([hidden])))>[data-placement=rectangle]{grid-column:1/-1;justify-self:center}\n@media(max-width:899px){.floy-ad-top{grid-template-columns:minmax(0,1fr)}.floy-ad-top>[data-min-viewport]{display:none!important}}\n@media print{.floy-ad-top{display:none!important}}\n"
 FLOY_AD_JS = (ROOT / "scripts" / "floy_ads_runtime.js").read_text(encoding="utf-8")
 
 AD_UNITS = [["native","606f46f526754a8f6a84c36cfda87cbd",0,320,21],["rectangle","977b4d7fefc2315a2616efd4a9159cff",300,250,22],["skyscraper","a717db73f8ba37ea0043becd5d473d86",160,600,22],["leaderboard","220ae9d3a2122b923f4978c0187f4605",728,90,22],["mobile","dab1bdff554df1fad0df3cad8bac5ecc",320,50,22],["banner","1196cff783073a7eac741dbb9dd19039",468,60,22],["smallsky","dbc473085dda763c68b2da0cf4bc6a7d",160,300,22]]
@@ -558,8 +558,8 @@ def add_floy_ads(html, path):
             if not main:
                 raise ValueError("Lending category advertising anchor missing")
             top = ('<div class="floy-ad-top" aria-label="Espaces publicitaires">' +
-                   ad_slot("horizontal") + ad_slot("native", 900) +
-                   ad_slot("rectangle", 900) + '</div>')
+                   ad_slot("horizontal") + ad_slot("horizontal", 900) +
+                   ad_slot("rectangle", 900) * 2 + '</div>')
             html = html[:main.end()] + top + html[main.end():]
         elif path == "/blog/":
             marker = '<section class="fb-library">'
@@ -582,6 +582,8 @@ def add_floy_ads(html, path):
             # Below all interactive content and its results, not next to a submit button.
             html = html.replace("</main>", ad_slot("horizontal") + ad_slot("rail-short") + "</main>", 1)
     html = html.replace("</head>", '<meta http-equiv="Content-Security-Policy" content="frame-src https://floy-finance.pages.dev"><link rel="stylesheet" href="/floy-ads.css?v=5"><script defer src="/floy-ads.js?v=6"></script></head>', 1)
+    if path == "/lending/":
+        html = html.replace('/floy-ads.css?v=5', '/floy-ads.css?v=6')
     html = html.replace("</footer>", '<span class="floy-ad-notice">Publicité et traceurs : <a href="/privacy/#publicite-traceurs">informations et choix</a>. </span><button class="floy-ad-settings" type="button">Préférences publicitaires</button></footer>', 1)
     html = html.replace("</body>", AD_PANEL + "</body>", 1)
     return html
@@ -592,12 +594,12 @@ def verify_floy_ads(html, path, enabled):
         if count or "/floy-ads.js" in html:
             raise ValueError("Advertising in protected preview: " + path)
         return
-    if count > 3 or (path in AD_EXCLUDED and count):
+    if count > (4 if path == "/lending/" else 3) or (path in AD_EXCLUDED and count):
         raise ValueError("Advertising density violation: " + path)
     if path == "/lending/":
         top = html.find('class="floy-ad-top"')
         hero = html.find('class="category-hero"')
-        if count != 3 or top < 0 or hero < 0 or top > hero:
+        if count != 4 or top < 0 or hero < 0 or top > hero:
             raise ValueError("Lending advertising layout missing or out of order")
     if html.count('class="floy-ad-consent"') != 1 or html.count('class="floy-ad-settings"') != 1:
         raise ValueError("Advertising preference controls missing: " + path)
