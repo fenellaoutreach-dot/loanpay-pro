@@ -123,7 +123,7 @@ try:
       if country=='PK':
         p2.locator('.floy-ad-settings').click();p2.get_by_text('No',exact=True).click()
         p2.reload()
-        assert p2.locator('.floy-ad-slot').get_attribute('data-ad-status')=='consent-declined'
+        assert p2.locator('.floy-ad-slot[data-ad-status=consent-declined]').count()==3
         assert p2.locator('.floy-ad-host iframe').count()==0
       print(f'PASS — {country}: {expected}; no automatic consent popup')
       test.close()
@@ -132,7 +132,7 @@ try:
     test.add_init_script("Object.defineProperty(navigator,'globalPrivacyControl',{get:()=>true})")
     test.route('**/*',lambda route: route.continue_() if route.request.url.startswith((PARENT,FRAME)) else route.abort())
     p2=test.new_page();p2.goto(PARENT+'/lending/')
-    assert p2.locator('.floy-ad-slot').get_attribute('data-ad-status')=='privacy-signal'
+    assert p2.locator('.floy-ad-slot[data-ad-status=privacy-signal]').count()==3
     assert p2.locator('.floy-ad-host iframe').count()==0
     assert p2.locator('.floy-ad-consent').is_hidden()
     test.close()
