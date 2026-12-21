@@ -15,6 +15,7 @@ import floy_dec18b
 import floy_dec19
 import floy_dec20
 import floy_dec21
+import floy_dec21pm
 
 NOEL = "budget-noel-cadeaux-repas-sans-decouvert"
 KWH = "calcul-consommation-electrique-appareil-kwh-euros"
@@ -78,6 +79,7 @@ def register():
     floy_dec19.register(blog)
     floy_dec20.register(blog)
     floy_dec21.register(blog)
+    floy_dec21pm.register(blog)
     blog.REVISED[AVIS] = max(blog.REVISED[AVIS], "2026-12-09T12:14:00Z")
 
 TOOLS = {
@@ -95,6 +97,7 @@ TOOLS.update(floy_dec18b.TOOLS)
 TOOLS.update(floy_dec19.TOOLS)
 TOOLS.update(floy_dec20.TOOLS)
 TOOLS.update(floy_dec21.TOOLS)
+TOOLS.update(floy_dec21pm.TOOLS)
 
 def calculator(slug):
     title,fields,expr,note = TOOLS[slug]
@@ -156,4 +159,3 @@ def enrich(out):
             section=f'<section class="article"><h2>Pour votre prochaine démarche</h2><ul>{items}</ul></section>'
             mark='</article>' if 'class="article fb-prose"' in s else '</main>'
             f.write_text(s.replace(mark,section+mark,1),encoding='utf-8')
-
