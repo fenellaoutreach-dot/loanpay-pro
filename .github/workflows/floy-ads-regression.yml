@@ -26,3 +26,10 @@ jobs:
         run: python -m pip install playwright
       - name: Test on isolated local mock ad fixture
         run: python scripts/test_floy_ads_local.py
+  production-http-health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify real production page and ad-frame responses
+        run: python scripts/floy_traffic_health.py

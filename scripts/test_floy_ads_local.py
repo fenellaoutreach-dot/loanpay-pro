@@ -44,7 +44,7 @@ try:
     ctx=browser.new_context(viewport={'width':360,'height':800})
     # For absolute assurance that no ad traffic is created, block every external request.
     ctx.route('**/*',lambda route: route.continue_() if route.request.url.startswith((PARENT,FRAME)) else route.abort())
-    page=ctx.new_page()
+    page=ctx.new_page();page.set_default_timeout(7000)
     page.on('console',lambda msg: print('console:',msg.text) if msg.type in ('error','warning') else None)
     page.goto(PARENT+'/')
     assert page.locator('.floy-ad-slot').get_attribute('data-ad-status')=='awaiting-consent'
@@ -52,13 +52,13 @@ try:
     page.get_by_text('No',exact=True).click()
     assert page.locator('.floy-ad-slot').get_attribute('data-ad-status')=='consent-declined'
     assert '/vendor.js' not in requests
-    page.get_by_text('Preferences',exact=True).click()
+    page.locator('.floy-ad-settings').click()
     page.get_by_text('Yes',exact=True).click()
     page.wait_for_function("document.querySelector('.floy-ad-slot').dataset.adStatus==='creative-detected'",timeout=10000)
     assert page.locator('.floy-ad-slot').get_attribute('data-loaded')=='rectangle'
     assert requests.count('/vendor.js')==1,requests
     print('PASS — blocked referrer, responsive 310px rectangle, mock parser-written creative, single request')
-    page.get_by_text('Preferences',exact=True).click();page.get_by_text('No',exact=True).click()
+    page.locator('.floy-ad-settings').click();page.get_by_text('No',exact=True).click()
     assert page.locator('.floy-ad-host iframe').count()==0
     assert page.locator('.floy-ad-slot').get_attribute('data-ad-status')=='consent-declined'
     print('PASS — consent withdrawal removes frame')
