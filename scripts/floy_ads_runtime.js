@@ -1,4 +1,4 @@
-/* No advertising requests until a visitor explicitly allows them.
+/* Region-aware advertising: explicit choice required in consent regions.
  * Each tag runs in a separate-origin sandbox, never in the calculator document.
  */
 (() => {
@@ -21,11 +21,32 @@
   const panel=document.querySelector('.floy-ad-consent');
   if(!panel || !settings)return;
   let allowed=false, choice=null, observer=null;
+  // Include the EEA, UK, Switzerland, European countries and EU overseas territories.
+  const europe=new Set('AD AL AM AT AX AZ BA BE BG BY CH CY CZ DE DK EE ES EU FI FO FR GB GE GG GI GR HR HU IE IM IS IT JE LI LT LU LV MC MD ME MK MT NL NO PL PT RO RS RU SE SI SJ SK SM TR UA UK VA XK GF GP MQ RE YT MF BL PM WF PF NC TF'.split(' '));
+  // Other markets where an affirmative choice may be necessary: no automatic
+  // popup outside Europe, but users may opt in from the preferences control.
+  const cautious=new Set('BR CA KR ZA TH'.split(' '));
+  function privacySignal(){
+    return navigator.globalPrivacyControl===true || navigator.doNotTrack==='1' || window.doNotTrack==='1';
+  }
+  async function visitorCountry(){
+    const abort=new AbortController();
+    const timeout=setTimeout(()=>abort.abort(),3000);
+    try{
+      const response=await fetch('/cdn-cgi/trace',{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:abort.signal});
+      if(!response.ok)return null;
+      const match=(await response.text()).match(/^loc=([A-Z]{2})\s*$/m);
+      return match && !['XX','ZZ','AP','A1','A2'].includes(match[1]) ? match[1] : null;
+    }catch(_){return null;}finally{clearTimeout(timeout);}
+  }
+  function mark(status){for(const slot of slots)slot.dataset.adStatus=status;}
   function getChoice(){
     try {const v=JSON.parse(localStorage.getItem(storageKey)||'null');return v && (v.value==='yes'||v.value==='no') && v.until>Date.now()?v.value:null;} catch(_){return null;}
   }
   function save(value){choice=value;try{localStorage.setItem(storageKey,JSON.stringify({value,until:Date.now()+duration}));}catch(_){}}
   function select(slot){
+    const minViewport=Number(slot.dataset.minViewport||0);
+    if(minViewport && window.innerWidth<minViewport)return null;
     const parent=slot.parentElement;
     if(!parent)return null;
     const available=Math.floor(parent.getBoundingClientRect().width) - parseFloat(getComputedStyle(parent).paddingLeft||0) - parseFloat(getComputedStyle(parent).paddingRight||0);
@@ -112,10 +133,25 @@
   panel.querySelector('[data-floy-choice=no]').addEventListener('click',()=>apply('no'));
   settings.addEventListener('click',()=>{panel.hidden=false;panel.querySelector('[data-floy-choice=no]').focus();});
   choice=getChoice();
-  if(choice==='yes'&&slots.length)enable();
-  else {
-    for(const slot of slots)slot.dataset.adStatus=choice==='no'?'consent-declined':'awaiting-consent';
-    if(choice===null&&slots.length)panel.hidden=false;
+  if(slots.length){
+    if(choice==='no')mark('consent-declined');
+    else if(privacySignal())mark('privacy-signal');
+    else if(choice==='yes')enable();
+    else {
+      mark('checking-region');
+      visitorCountry().then(country=>{
+        // Never override a choice made during the lookup.
+        if(choice!==null)return;
+        if(country && europe.has(country)){
+          mark('awaiting-consent');panel.hidden=false;
+        }else if(country && !cautious.has(country)){
+          // Default display is not an affirmative consent record.
+          enable();
+        }else{
+          mark(country?'manual-consent-required':'region-unavailable');
+        }
+      });
+    }
   }
   let timer;
   window.addEventListener('resize',()=>{if(!allowed)return;clearTimeout(timer);timer=setTimeout(()=>{

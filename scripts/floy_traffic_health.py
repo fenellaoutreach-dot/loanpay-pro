@@ -27,7 +27,7 @@ def main():
     assert status==200, 'Sitemap unavailable'
     urls=[x.text for x in ET.fromstring(xml).findall('{*}url/{*}loc')]
     posts=[u for u in urls if '/blog/' in u and u!=BASE+'/blog/']
-    targets=[BASE+'/',BASE+'/blog/',BASE+'/salaire-brut-net/',BASE+'/guides/']+posts[:3]+posts[-2:]
+    targets=[BASE+'/',BASE+'/blog/',BASE+'/salaire-brut-net/',BASE+'/guides/',BASE+'/lending/']+posts[:3]+posts[-2:]
     targets+= [FRAME+'/ad-units/'+name for name in ('native','rectangle','mobile','leaderboard','banner','skyscraper','smallsky')]
     print('Sitemap URLs:',len(urls),flush=True)
     with ThreadPoolExecutor(max_workers=4) as pool:
