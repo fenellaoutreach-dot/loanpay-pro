@@ -1,0 +1,28 @@
+name: Floy ad compatibility checks
+on:
+  push:
+    branches: [floy-finance, floy-ads-compat-test]
+    paths:
+      - 'scripts/floy_ads_runtime.js'
+      - 'scripts/floy_ad_frame.js'
+      - 'scripts/test_floy_ads_local.py'
+      - 'scripts/build_floy_preview.py'
+      - '.github/workflows/floy-ads-regression.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ad-compatibility:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check browser runtime syntax
+        run: |
+          node --check scripts/floy_ads_runtime.js
+          node --check scripts/floy_ad_frame.js
+          python -m py_compile scripts/build_floy_preview.py
+      - name: Install browser test dependency
+        run: python -m pip install playwright
+      - name: Test on isolated local mock ad fixture
+        run: python scripts/test_floy_ads_local.py
