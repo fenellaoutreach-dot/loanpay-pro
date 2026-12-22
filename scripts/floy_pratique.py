@@ -18,6 +18,7 @@ import floy_dec21
 import floy_dec21pm
 import floy_dec21late
 import floy_dec22
+import floy_comparatifs
 
 NOEL = "budget-noel-cadeaux-repas-sans-decouvert"
 KWH = "calcul-consommation-electrique-appareil-kwh-euros"
@@ -84,6 +85,7 @@ def register():
     floy_dec21pm.register(blog)
     floy_dec21late.register(blog)
     floy_dec22.register(blog)
+    floy_comparatifs.register(blog)
     blog.REVISED[AVIS] = max(blog.REVISED[AVIS], "2026-12-09T12:14:00Z")
 
 TOOLS = {
@@ -104,6 +106,7 @@ TOOLS.update(floy_dec21.TOOLS)
 TOOLS.update(floy_dec21pm.TOOLS)
 TOOLS.update(floy_dec21late.TOOLS)
 TOOLS.update(floy_dec22.TOOLS)
+TOOLS.update(floy_comparatifs.TOOLS)
 
 def calculator(slug):
     title,fields,expr,note = TOOLS[slug]
