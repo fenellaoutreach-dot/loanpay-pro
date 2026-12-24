@@ -238,6 +238,7 @@ for related_slug in ["reclamation-banque-saisir-mediateur","assurance-smartphone
         RELATED_POSTS[related_slug] = links + ["protection-juridique-assurance-plafond-honoraires"]
 
 PHOTO = "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8f/Skyline_La_Defense_Paris.jpg/960px-Skyline_La_Defense_Paris.jpg"
+PHOTO_TOP = set()  # photos whose subject sits near the top edge
 CREDIT = '<figcaption>La Défense, Paris — <a href="https://commons.wikimedia.org/wiki/File:Skyline_La_Defense_Paris.jpg">Steven Lek</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a> (photo de 2014, illustration).</figcaption>'
 def e(s): return escape(str(s),quote=True)
 def graph(base,path,title,desc,article=False):
@@ -328,7 +329,8 @@ def build_blog(out,base):
             revised_date = f' · Mis à jour le <time datetime="{e(modified)}">{e(visible_revision)}</time>'
         cover = cover_paths(slug)[0]
         consulted = french_date(date.fromisoformat(SOURCE_CONSULTED.get(slug, DATE)))
-        photo=f'<figure class="fb-article-photo"><picture><source type="image/webp" srcset="{e(photo_url(slug,cat))}"><img src="{e(cover)}" alt="{e(alt)}" width="1200" height="675" fetchpriority="high" decoding="async"></picture></figure>'
+        top=' style="object-position:center top"' if slug in PHOTO_TOP else ''
+        photo=f'<figure class="fb-article-photo"><picture><source type="image/webp" srcset="{e(photo_url(slug,cat))}"><img src="{e(cover)}" alt="{e(alt)}" width="1200" height="675" fetchpriority="high" decoding="async"{top}></picture></figure>'
         extra_sources = "".join(f'<li><a href="{e(link)}">{e(label)}</a></li>' for label,link in EXTRA_SOURCES.get(slug, []))
         extra_sources = "<ul>"+extra_sources+"</ul>" if extra_sources else ""
         minutes=max(1,round(sum(len(t.split())+len(h.split()) for h,t in sections)/190))
