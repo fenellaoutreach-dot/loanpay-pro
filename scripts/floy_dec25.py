@@ -1,5 +1,5 @@
 """December 25 — reselling Christmas gifts and tax."""
-DATE="2026-12-25T18:30:00Z"
+DATE="2026-12-25T18:22:00Z"
 SP="https://www.service-public.gouv.fr/particuliers/vosdroits/F31725"
 BOFIP="https://bofip.impots.gouv.fr/bofip/13729-PGP.html/identifiant=BOI-INT-AEA-30-10-20230111"
 POSTS=[
