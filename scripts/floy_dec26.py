@@ -16,7 +16,7 @@ JO,"Légifrance — Journal officiel du 24 décembre 2026","budget-planner",[
 ["À propos de l’image","Illustration générée par intelligence artificielle. La personne et les documents représentés sont fictifs."]
 ]]
 ]
-VISUALS={POSTS[0][0]:("taux-interet-legal-2027-photo","Illustration générée par IA : un homme vérifie une facture et un calendrier à son bureau.")}
+VISUALS={POSTS[0][0]:("taux-interet-legal-2027-photo","Illustration générée par IA : un homme examine une facture à sa table.")}
 RELATED={POSTS[0][0]:["depot-garantie-restitution-retenues-retard","budget-mensuel-positif-decouvert-avant-paie"]}
 def register(blog):
     import floy_blog_images as images
