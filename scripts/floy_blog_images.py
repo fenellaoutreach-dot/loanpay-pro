@@ -236,6 +236,12 @@ PHOTO_LIBRARY = {
     "energy": ['30440447', '9875441', '12224996', '9875408', '9875438', '9875418', '9875683', '9875420', '9875685', '2112645', '132340', '7140400', '672082', '16869759', '11605252'],
     "health": ['8949853', '8376236', '8657294', '8657300', '8657295', '8657358', '8657301', '8667525', '19471016', '6129144', '6129149', '6129240', '6129655'],
     "education": ['8199167', '5553057', '8199165', '9159071', '9158760', '8199249', '5553059']
+,
+    "concert": ['1120162', '1047442', '36675302', '154147', '518389', '2263436', '2990835', '1763068', '7991582', '38131980', '7234215', '35382713', '7234227', '7234225'],
+    "travel": ['3885490', '39531347', '3885519', '2519211', '36526183', '3989821', '20170317', '27864533', '16824094', '38592405', '16126356'],
+    "home": ['36777526', '6835124', '2062426', '15124870', '8031970', '3958962', '534151', '36813403', '36715250'],
+    "food": ['39490291', '4344429', '15372564', '4393018', '682503', '414720', '14084503', '29799615', '2096840'],
+    "sport": ['14037022', '5327476', '14623739', '3838857', '3775597', '14616294', '7523366', '7523372', '4719945', '2479184', '17979426', '7523360']
 }
 _TOPIC_ALT = {
     "budget": "Une personne organise son budget et ses factures",
@@ -262,6 +268,11 @@ _TOPIC_ALT = {
     "energy": "Énergie et logement",
     "health": "Santé et soins",
     "education": "Étudiant travaillant sur ses cours",
+    "concert": "Concert et spectacle",
+    "travel": "Voyage et bagages",
+    "home": "Intérieur de logement",
+    "food": "Repas et restauration",
+    "sport": "Sport et activité physique",
 }
 _CATEGORY_TOPICS = {
     "Budget": ["budget", "groceries", "shopping", "euro", "phone"],
@@ -285,6 +296,11 @@ _CATEGORY_TOPICS = {
     "Crypto": ["crypto", "stocks", "phone"],
 }
 _KEYWORD_TOPICS = [
+    ("concert", ("concert", "cinema", "spectacle", "billet-", "museum", "musee", "theatre")),
+    ("travel", ("bagage", "voyage", "hotel", "avion", "vacances", "sejour", "tourisme")),
+    ("food", ("restaurant", "repas", "cafe-", "cuisine", "alimentation", "courses-alimentaires")),
+    ("sport", ("sport", "salle-de-sport", "fitness", "velo", "course-a-pied")),
+    ("home", ("piles", "electromenager", "menage", "maison", "appareil", "reparer", "remplacer")),
     ("train", ("sncf", "train", "trajet")),
     ("car", ("voiture", "carburant", "essence", "auto-", "permis", "stationnement", "peage")),
     ("senior", ("retraite", "pension", "senior", "succession", "dependance")),
@@ -308,7 +324,12 @@ _KEYWORD_TOPICS = [
 ]
 _KEEP_LOCAL = {"budget-janvier-2027-apres-fetes-plan-reprise": "/images/journal/budget-janvier-2027-reprise-photo.webp"}
 
+_PHOTO_CACHE = {}
+_RECENT_PHOTOS = []
+
 def library_photo(slug, category):
+    if slug in _PHOTO_CACHE:
+        return _PHOTO_CACHE[slug]
     if slug in _KEEP_LOCAL:
         return _KEEP_LOCAL[slug], "Une femme prépare son budget de janvier à son bureau"
     topic = None
@@ -320,10 +341,19 @@ def library_photo(slug, category):
         topics = _CATEGORY_TOPICS.get(category, ["budget", "euro", "work"])
         topic = topics[int(_hashlib.md5(slug.encode()).hexdigest()[:4], 16) % len(topics)]
     pool = PHOTO_LIBRARY[topic]
-    photo_id = pool[int(_hashlib.md5(slug.encode()).hexdigest()[4:10], 16) % len(pool)]
+    start = int(_hashlib.md5(slug.encode()).hexdigest()[4:10], 16) % len(pool)
+    photo_id = pool[start]
+    for step in range(len(pool)):
+        candidate = pool[(start + step) % len(pool)]
+        if candidate not in _RECENT_PHOTOS[-9:]:
+            photo_id = candidate
+            break
+    _RECENT_PHOTOS.append(photo_id)
     url = (f"https://images.pexels.com/photos/{photo_id}/pexels-photo-{photo_id}.jpeg"
            "?auto=compress&cs=tinysrgb&w=1200&h=675&fit=crop")
-    return url, _TOPIC_ALT[topic]
+    result = (url, _TOPIC_ALT[topic])
+    _PHOTO_CACHE[slug] = result
+    return result
 
 def library_photo_url(slug, category):
     return library_photo(slug, category)[0]
