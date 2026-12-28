@@ -127,3 +127,80 @@ def make_cover(out, slug, category):
         dest.parent.mkdir(parents=True,exist_ok=True)
         dest.write_bytes(social_cover(photo,height))
     return PHOTOS[photo]
+
+# --- Unique branded editorial covers (2026-12-28) ---
+# Every blog post gets its own generated SVG cover: category palette,
+# serif title typography and Floy branding. This replaces the repeated
+# stock photos and templated infographics on cards and article heroes.
+# Social/OG images stay raster (cover_paths) for platform compatibility.
+from html import escape as _esc
+import hashlib as _hashlib
+import textwrap as _textwrap
+
+_PALETTES = {
+    "Budget": ("#1d2a4a", "#2e4370", "#e8b34b"),
+    "Finances personnelles": ("#17352e", "#1f4d40", "#7fd1ae"),
+    "Investissements": ("#14273d", "#1d3d5f", "#6fc3df"),
+    "Investissement": ("#14273d", "#1d3d5f", "#6fc3df"),
+    "Droits des consommateurs": ("#3d1f2e", "#5c2d45", "#f0a6c0"),
+    "Entreprises": ("#2b2118", "#46351f", "#e0a458"),
+    "Micro-entreprise": ("#2b2118", "#46351f", "#e0a458"),
+    "Business": ("#2b2118", "#46351f", "#e0a458"),
+    "Immobilier": ("#33241a", "#523a28", "#e8c39a"),
+    "Logement": ("#33241a", "#523a28", "#e8c39a"),
+    "Fiscalité": ("#26264a", "#3a3a6e", "#b9b9f2"),
+    "Assurances": ("#12303a", "#1a4757", "#7fd4e8"),
+    "Actualités financières": ("#3a1a1a", "#5c2828", "#f2a65a"),
+    "Épargne": ("#1e3a24", "#2c5636", "#a8e063"),
+    "Banques et crédit": ("#1a2e4a", "#274a75", "#8fb8e8"),
+    "Banques": ("#1a2e4a", "#274a75", "#8fb8e8"),
+    "Prêts et crédit": ("#1a2e4a", "#274a75", "#8fb8e8"),
+    "Paiements": ("#2e1a4a", "#462a75", "#c39af2"),
+    "Crypto": ("#101828", "#1d2b45", "#f2c14e"),
+}
+_DEFAULT_PALETTE = ("#1d2a4a", "#2e4370", "#e8b34b")
+
+def cover_svg_url(slug):
+    return f"/images/covers/{slug}.svg"
+
+def _wrap_title(title):
+    lines = _textwrap.wrap(title, width=26)
+    if len(lines) > 4:
+        lines = _textwrap.wrap(title, width=30)
+    return lines[:5]
+
+def branded_cover_svg(slug, category, title):
+    dark, mid, accent = _PALETTES.get(category, _DEFAULT_PALETTE)
+    seed = int(_hashlib.md5(slug.encode()).hexdigest()[:6], 16)
+    cx = 980 + (seed % 160) - 80
+    cy = 90 + (seed % 120)
+    lines = _wrap_title(title)
+    size = 64 if len(lines) <= 3 else 54 if len(lines) == 4 else 46
+    leading = int(size * 1.18)
+    start_y = 300 - (len(lines) - 1) * leading // 2
+    tspans = "".join(
+        f'<tspan x="84" dy="{0 if i == 0 else leading}">{_esc(line)}</tspan>'
+        for i, line in enumerate(lines))
+    arcs = "".join(
+        f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="none" stroke="{accent}" stroke-opacity="{0.20 - i * 0.03:.2f}" stroke-width="1.6"/>'
+        for i, r in enumerate((150, 230, 310, 390, 470)))
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675" role="img" aria-label="{_esc(title)}">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+<stop offset="0" stop-color="{mid}"/><stop offset="1" stop-color="{dark}"/>
+</linearGradient></defs>
+<rect width="1200" height="675" fill="url(#g)"/>
+{arcs}
+<circle cx="{cx}" cy="{cy}" r="7" fill="{accent}"/>
+<rect x="84" y="96" width="56" height="5" fill="{accent}"/>
+<text x="84" y="150" font-family="Helvetica,Arial,sans-serif" font-size="25" font-weight="700" letter-spacing="5" fill="{accent}">{_esc(category.upper())}</text>
+<text y="{start_y}" font-family="Georgia,'Times New Roman',serif" font-size="{size}" font-weight="600" fill="#f7f3ea">{tspans}</text>
+<text x="84" y="606" font-family="Georgia,'Times New Roman',serif" font-size="34" font-weight="700" fill="#f7f3ea">Floy<tspan fill="{accent}">.</tspan><tspan font-family="Helvetica,Arial,sans-serif" font-size="21" font-weight="400" letter-spacing="3" fill="#cfd6e4"> FINANCE</tspan></text>
+<text x="1116" y="606" text-anchor="end" font-family="Helvetica,Arial,sans-serif" font-size="20" letter-spacing="2" fill="#aeb8cc">floy.pro</text>
+</svg>
+'''
+
+def write_branded_cover(out, slug, category, title):
+    dest = out / "images" / "covers" / f"{slug}.svg"
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    dest.write_text(branded_cover_svg(slug, category, title), encoding="utf-8")
+    return cover_svg_url(slug)

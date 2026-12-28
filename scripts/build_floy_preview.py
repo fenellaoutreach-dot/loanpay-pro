@@ -695,7 +695,7 @@ def build():
         if INDEXING_ENABLED:
             normalized = add_floy_ads(normalized, path)
         normalized = floy_seo.normalize(normalized, path, seo_overrides)
-        normalized = normalized.replace('/floy-blog.css?v=journal2', '/floy-blog.css?v=journal4')
+        normalized = normalized.replace('/floy-blog.css?v=journal2', '/floy-blog.css?v=journal5')
         if normalized != file.read_text(encoding="utf-8"):
             file.write_text(normalized, encoding="utf-8")
     for element in sitemap.getroot().findall(NS+"url"):
