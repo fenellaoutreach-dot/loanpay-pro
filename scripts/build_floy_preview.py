@@ -712,6 +712,7 @@ def build():
 
     shutil.copyfile(ROOT / "scripts" / "floy_llms.txt", OUT / "llms.txt")
     (OUT/"robots.txt").write_text("User-agent: *\nAllow: /\nSitemap: "+BASE+"/sitemap.xml\n",encoding="utf-8")
+    (OUT/"ads.txt").write_text("google.com, pub-8840732022208684, DIRECT, f08c47fec0942fa0\n",encoding="utf-8")
     headers=(ROOT/"_headers").read_text(encoding="utf-8")
     headers = headers.rstrip() + "\n"
     if not INDEXING_ENABLED:
