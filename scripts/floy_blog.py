@@ -264,7 +264,12 @@ def head(base,path,title,desc,article=False):
     return f'<!doctype html><html lang="fr" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,follow"><title>{e(title)} | Floy Finance</title><meta name="description" content="{e(desc)}"><link rel="canonical" href="{base+path}"><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/workspace.css"><link rel="stylesheet" href="/floy-blog.css?v=journal2"><script defer src="/app.js"></script><script defer src="/workspace.js"></script>{journal_filter}<meta property="og:locale" content="fr_FR"><meta property="og:type" content="{"article" if article else "website"}"><meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}"><meta property="og:url" content="{base+path}">{image_meta}<script type="application/ld+json">{graph(base,path,title,desc,article)}</script></head>'
 def card(p,i):
     slug,cat,title,desc,*_=p
-    return f'<article class="fb-card" data-category="{e(cat)}" data-search="{e(title+" "+desc+" "+cat)}"><span class="fb-number">{i+1:02d} / ÉDITORIAL</span><span class="fb-kicker">{e(cat)}</span><h2><a href="/blog/{slug}/">{e(title)}</a></h2><p>{e(desc)}</p><a class="fb-read" href="/blog/{slug}/">Lire l’article ↗</a></article>'
+    stamp,visible_date=publication(slug)
+    return (f'<article class="fb-card" data-category="{e(cat)}" data-search="{e(title+" "+desc+" "+cat)}">'
+            f'<a class="fb-card-media" href="/blog/{slug}/" tabindex="-1" aria-hidden="true"><img src="{e(photo_url(slug,cat))}" alt="" width="1200" height="675" loading="lazy" decoding="async"></a>'
+            f'<div class="fb-card-body"><span class="fb-card-meta"><span class="fb-kicker">{e(cat)}</span><time datetime="{e(stamp)}">{e(visible_date)}</time></span>'
+            f'<h2><a href="/blog/{slug}/">{e(title)}</a></h2><p>{e(desc)}</p>'
+            f'<a class="fb-read" href="/blog/{slug}/">Lire l’article <span aria-hidden="true">→</span></a></div></article>')
 def build_blog(out,base):
     home=out/"index.html"
     for f in list(out.rglob("index.html")):
@@ -301,12 +306,14 @@ def build_blog(out,base):
         slug,category,title = post[:3]
         url = photo_url(slug,category)
         return f'<article class="fj-pick"><a href="/blog/{e(slug)}/"><img src="{e(url)}" alt="" width="1200" height="675" loading="lazy"><span class="fb-kicker">{e(category)}</span><h3>{e(title)}</h3></a></article>'
+    shown = {featured[0]} | {p[0] for p in selected}
+    library = [p for p in POSTS if p[0] not in shown]
     options = ''.join(f'<option value="{e(c)}">{e(c)}</option>' for c in cats)
     main = f'''<main id="main" class="wrap main platform fb fj-index">
 <div class="fb-mast"><h1>Le journal <em>Floy</em></h1><p>Budget, logement, placements. Les repères pour décider au quotidien.</p></div>
 <section class="fb-feature"><figure><img src="{e(photo_url(featured[0],featured[1]))}" alt="{e(featured_alt)}" width="1200" height="675" fetchpriority="high"></figure><div><span class="fb-kicker">À la une · {e(featured[1])}</span><h2><a href="/blog/{e(featured[0])}/">{e(featured[2])}</a></h2><p>{e(featured[3])}</p><a class="fj-story-link" href="/blog/{e(featured[0])}/">Lire le dossier →</a></div></section>
 <section class="fj-selection"><h2>À lire aussi</h2><div class="fj-picks">{"".join(photo_card(p) for p in selected)}</div></section>
-<section class="fb-library"><h2>Toutes les publications</h2><div class="fj-controls"><label>Rechercher un article<input id="fb-search" type="search" placeholder="Budget, fiscalité, investissement…"></label><label>Rubrique<select id="fj-category"><option value="all">Toutes les rubriques</option>{options}</select></label></div><p id="fb-count" aria-live="polite">{len(POSTS)} articles</p><div class="fb-grid">{"".join(card(p,i) for i,p in enumerate(POSTS))}</div></section>
+<section class="fb-library"><h2>Toutes les publications</h2><div class="fj-controls"><label>Rechercher un article<input id="fb-search" type="search" placeholder="Budget, fiscalité, investissement…"></label><label>Rubrique<select id="fj-category"><option value="all">Toutes les rubriques</option>{options}</select></label></div><p id="fb-count" aria-live="polite">{len(library)} articles</p><div class="fb-grid">{"".join(card(p,i) for i,p in enumerate(library))}</div></section>
 <section class="article"><h2>Les guides et simulateurs</h2><p>Retrouvez nos <a href="/guides/">guides financiers</a> et nos <a href="/#simulateurs-france">simulateurs France</a>.</p></section></main>'''
     (dest/"index.html").write_text(head(base,"/blog/","Le blog financier en France","Actualités et articles pratiques sur les finances, la fiscalité, les banques et les investissements.")+chrome+main+footer,encoding="utf-8")
     for i,p in enumerate(POSTS):

@@ -74,3 +74,22 @@
     contain-intrinsic-size: auto 180px;
   }
 }
+
+/* Journal index redesign: image cards with dates (2026-12-28). */
+.workspace main.fb.fj-index .fb-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
+.workspace main.fb.fj-index .fb-card{padding:0;gap:0;border:1px solid var(--line);border-radius:14px;background:var(--surface);overflow:hidden;transition:transform .18s ease,box-shadow .18s ease}
+.workspace main.fb.fj-index .fb-card:hover{transform:translateY(-3px);box-shadow:0 14px 34px rgb(24 39 49/.14)}
+.fb-card-media{display:block;overflow:hidden;background:var(--paper,#eee)}
+.fb-card-media img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;transition:transform .35s ease}
+.fb-card:hover .fb-card-media img{transform:scale(1.04)}
+.fb-card-body{display:flex;flex-direction:column;gap:9px;padding:18px 20px 20px;flex:1}
+.fb-card-meta{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.fb-card-meta time{font-size:.75rem;color:var(--muted);white-space:nowrap}
+.workspace main.fb.fj-index .fb-card h2{font:600 1.13rem/1.32 var(--display,inherit);letter-spacing:-.01em}
+.workspace main.fb.fj-index .fb-card p{font-size:.9rem;line-height:1.55;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.workspace main.fb.fj-index .fb-card .fb-read{margin-top:auto;padding-top:6px;font-weight:700;color:var(--rust);text-decoration:none}
+.workspace main.fb.fj-index .fb-card .fb-read:hover{text-decoration:underline;text-underline-offset:4px}
+.fb .fb-grid .fb-card-media{border-radius:10px}
+@media(max-width:1000px){.workspace main.fb.fj-index .fb-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){.workspace main.fb.fj-index .fb-grid{grid-template-columns:1fr}.fb-card-body{padding:16px 18px 18px}}
+@supports (content-visibility:auto){.fj-index .fb-card:not([hidden]){contain-intrinsic-size:auto 420px}}
