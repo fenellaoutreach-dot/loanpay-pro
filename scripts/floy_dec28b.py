@@ -13,11 +13,19 @@ SP,"Mes questions d’argent — Piloter son budget","budget-planner",[
 ["Quand demander de l’aide plutôt que d’attendre","Si, malgré ce plan, les charges incompressibles dépassent durablement vos revenus, ou si vous accumulez les crédits à la consommation pour payer les dépenses courantes, ne restez pas seul. Les Points conseil budget, gratuits et confidentiels, aident à faire le point. En cas de surendettement avéré, la Banque de France peut être saisie gratuitement. Demander conseil tôt coûte moins cher que des mois d’agios et de frais d’incident."],
 ]]
 ]
-VISUALS={SLUG:("changements-janvier-2027-budget-photo","Exemple fictif : solde de 640 €, 780 € de sorties prévues avant la paie, écart de -140 € à combler.")}
+VISUALS={SLUG:("budget-janvier-2027-reprise-photo","Illustration générée par IA : une femme prépare son budget de janvier, sapin de Noël en arrière-plan.")}
 RELATED={SLUG:["budget-50-30-20-depenses-essentielles","reconstituer-epargne-precaution-apres-imprevu"]}
 TOOLS={SLUG:("Votre janvier tient-il jusqu’à la paie ?",[("Solde disponible (€)",640),("Débits différés des fêtes (€)",210),("Échéances fractionnées de janvier (€)",90),("Charges incompressibles avant la paie (€)",480),("Enveloppe soldes envisagée (€)",80)],"const r=a-b-c-d;return 'Solde projeté avant paie : '+eur(r)+' · Après enveloppe soldes : '+eur(r-e)+'.';","Exemple fictif. Un résultat négatif signale un découvert probable avant le prochain revenu : réduisez l’enveloppe ou étalez une charge.")}
 def register(blog):
+    import base64
+    from pathlib import Path
     import floy_blog_images as images
+    import floy_dec28b_assets as assets
+    root = Path(__file__).with_name("journal_photos")
+    for ext, data in (("webp", assets.WEBP), ("png", assets.PNG)):
+        target = root / f"budget-janvier-2027-reprise-photo.{ext}"
+        if not target.exists():
+            target.write_bytes(base64.b64decode(data))
     existing={q[0] for q in blog.POSTS}
     assert not any(p[0] in existing for p in POSTS)
     blog.POSTS[:0]=POSTS
