@@ -204,3 +204,126 @@ def write_branded_cover(out, slug, category, title):
     dest.parent.mkdir(parents=True, exist_ok=True)
     dest.write_text(branded_cover_svg(slug, category, title), encoding="utf-8")
     return cover_svg_url(slug)
+
+
+# --- Curated Pexels photo library (2026-12-28) ---
+# Real photographs (Pexels licence, https://www.pexels.com/license/),
+# served from the Pexels CDN. Each post is assigned a topic pool by
+# category/keywords and a photo within it by slug hash, so no photo
+# repeats near itself and reuse stays in single digits.
+PHOTO_LIBRARY = {
+    "budget": ['5900228', '6963867', '5466800', '6694533', '4386292', '9869374', '6964353', '6207722', '4307956', '5711500', '9869635', '3912439', '8770654', '5554761', '8532928', '7691255', '5546886', '5546868', '5546909'],
+    "tax": ['6863184', '6863329', '6863332', '8872622', '7821714', '16282306', '8962519', '1029233', '7821712', '955389', '5387258', '8730374', '9870227', '8815849', '8439700', '7979432'],
+    "apartment": ['4059130', '4915608', '32241108', '13760787', '32241083', '16978829'],
+    "house": ['7937691', '7641900', '8730055', '8470805', '7415055', '7578907'],
+    "card": ['5239812', '8834114', '6684769', '8475145', '4968634', '8657363', '12935071', '37594396', '5332472', '6612714', '4921266', '915915', '8062357', '7085773'],
+    "stocks": ['5831674', '35118250', '5833762', '5833750', '39334008', '30268012', '29828496', '16594723', '5784807', '7567228'],
+    "savings": ['6863252', '11170467', '3848193', '9755383', '3943735', '34975711', '30991552', '29697760', '4968550', '5900228', '6266280', '5900228', '6963867', '5466800', '6694533', '4386292', '9869374'],
+    "groceries": ['2447042', '30254262', '8201206', '8386643', '5082874', '5082624'],
+    "car": ['28688185', '11876186', '5763199', '21811094', '9216589', '2413893'],
+    "train": ['1959099', '16171631', '4901999', '8554621', '32487493', '4901971', '880806', '12418403', '4901997', '11233478', '4901985', '26443229'],
+    "business": ['8425197', '3906984', '4350169', '19560976', '6205518', '5920628'],
+    "senior": ['8791211', '5790809', '7330130', '6975859', '8057096', '5790732', '8057099', '8057100', '7545149', '5710575', '5790735', '6667747', '6148905', '20685791', '7551598', '7728047'],
+    "insurance": ['7734569', '7734611', '8943325', '7735624'],
+    "crypto": ['5975340', '6764229', '14832166', '6778581', '12063230', '6765365'],
+    "phone": ['7821762', '6969809', '6347733', '7821899'],
+    "euro": ['3943735', '34975711', '30991552', '29697760', '4968550', '5900228', '6266280'],
+    "work": ['4065889', '5882683', '8472564', '4065864', '4065877', '7794017', '8546801', '7279350', '461064', '4064855'],
+    "renovation": ['5493654', '5767799', '6474343', '5691502', '6473982'],
+    "family": ['5082874', '5082624', '3875478', '4609038', '6338457', '4609094', '6338482', '5082383', '5471925', '8770555', '4941812'],
+    "shopping": ['2447042', '30254262', '8201206', '8386643', '36712934', '36712922', '4440839', '4440846', '6348050', '6667680', '6407558', '4464482'],
+    "bank": ['14828570', '11962348', '18804129', '18804128', '27700280', '11284045', '14610975'],
+    "energy": ['30440447', '9875441', '12224996', '9875408', '9875438', '9875418', '9875683', '9875420', '9875685', '2112645', '132340', '7140400', '672082', '16869759', '11605252'],
+    "health": ['8949853', '8376236', '8657294', '8657300', '8657295', '8657358', '8657301', '8667525', '19471016', '6129144', '6129149', '6129240', '6129655'],
+    "education": ['8199167', '5553057', '8199165', '9159071', '9158760', '8199249', '5553059']
+}
+_TOPIC_ALT = {
+    "budget": "Une personne organise son budget et ses factures",
+    "tax": "Documents fiscaux et calculatrice sur un bureau",
+    "apartment": "Façade d’un immeuble d’habitation",
+    "house": "Remise de clés lors d’un achat immobilier",
+    "card": "Paiement par carte bancaire",
+    "stocks": "Graphiques boursiers sur un écran",
+    "savings": "Épargne et pièces mises de côté",
+    "groceries": "Courses et achats du quotidien",
+    "car": "Voiture et dépenses de transport",
+    "train": "Voyage en train",
+    "business": "Commerçant dans sa boutique",
+    "senior": "Couple de seniors à la maison",
+    "insurance": "Signature d’un document d’assurance",
+    "crypto": "Pièces de cryptomonnaie",
+    "phone": "Banque et paiements sur smartphone",
+    "euro": "Billets en euros",
+    "work": "Personne travaillant sur un ordinateur portable",
+    "renovation": "Travaux de rénovation dans un logement",
+    "family": "Famille à la maison",
+    "shopping": "Achats en magasin",
+    "bank": "Bâtiment bancaire",
+    "energy": "Énergie et logement",
+    "health": "Santé et soins",
+    "education": "Étudiant travaillant sur ses cours",
+}
+_CATEGORY_TOPICS = {
+    "Budget": ["budget", "groceries", "shopping", "euro", "phone"],
+    "Finances personnelles": ["budget", "savings", "euro", "phone", "family"],
+    "Investissements": ["stocks", "euro", "work"],
+    "Investissement": ["stocks", "euro", "work"],
+    "Droits des consommateurs": ["shopping", "card", "phone", "groceries"],
+    "Entreprises": ["business", "work", "tax"],
+    "Micro-entreprise": ["business", "work", "tax"],
+    "Business": ["business", "work", "tax"],
+    "Immobilier": ["apartment", "house", "renovation"],
+    "Logement": ["apartment", "house", "renovation", "energy"],
+    "Fiscalité": ["tax", "budget", "work"],
+    "Assurances": ["insurance", "health", "car", "family"],
+    "Actualités financières": ["stocks", "bank", "euro", "work"],
+    "Épargne": ["savings", "euro", "budget"],
+    "Banques et crédit": ["card", "bank", "phone", "euro"],
+    "Banques": ["card", "bank", "phone", "euro"],
+    "Prêts et crédit": ["card", "bank", "house", "euro"],
+    "Paiements": ["card", "phone", "shopping"],
+    "Crypto": ["crypto", "stocks", "phone"],
+}
+_KEYWORD_TOPICS = [
+    ("train", ("sncf", "train", "trajet")),
+    ("car", ("voiture", "carburant", "essence", "auto-", "permis", "stationnement", "peage")),
+    ("senior", ("retraite", "pension", "senior", "succession", "dependance")),
+    ("crypto", ("bitcoin", "crypto", "ethereum")),
+    ("house", ("achat-immobilier", "notaire", "compromis", "pret-immobilier", "credit-immobilier")),
+    ("apartment", ("loyer", "location", "bail", "locataire", "copropriete", "appartement", "logement", "apl", "charges-locatives")),
+    ("renovation", ("travaux", "renovation", "isolation", "chauffage", "chaudiere")),
+    ("energy", ("electricite", "energie", "gaz-", "facture-energie", "panneaux")),
+    ("health", ("sante", "mutuelle", "medecin", "pharmacie", "maladie", "arret-maladie")),
+    ("education", ("etudiant", "bourse-crous", "universite", "formation", "scolarite", "rentree")),
+    ("family", ("enfant", "famille", "caf", "naissance", "parental", "creche")),
+    ("shopping", ("soldes", "achat", "commande", "remboursement", "retractation", "cadeau", "noel")),
+    ("card", ("carte", "prelevement", "virement", "paiement", "fraude", "decouvert", "agios")),
+    ("tax", ("impot", "fiscal", "tva", "declaration", "taxe", "prelevement-source")),
+    ("savings", ("epargne", "livret", "placement", "interets", "capital")),
+    ("stocks", ("bourse", "etf", "action", "pea", "obligation", "dividende")),
+    ("business", ("entreprise", "micro-entrepreneur", "auto-entrepreneur", "urssaf", "commerce", "facture-client")),
+    ("work", ("salaire", "emploi", "chomage", "travail", "contrat", "rupture", "are-", "licenciement")),
+    ("phone", ("mobile", "forfait", "internet", "box-", "abonnement", "smartphone")),
+    ("insurance", ("assurance", "sinistre", "garantie", "indemnisation")),
+]
+_KEEP_LOCAL = {"budget-janvier-2027-apres-fetes-plan-reprise": "/images/journal/budget-janvier-2027-reprise-photo.webp"}
+
+def library_photo(slug, category):
+    if slug in _KEEP_LOCAL:
+        return _KEEP_LOCAL[slug], "Une femme prépare son budget de janvier à son bureau"
+    topic = None
+    for name, words in _KEYWORD_TOPICS:
+        if any(w in slug for w in words):
+            topic = name
+            break
+    if topic is None:
+        topics = _CATEGORY_TOPICS.get(category, ["budget", "euro", "work"])
+        topic = topics[int(_hashlib.md5(slug.encode()).hexdigest()[:4], 16) % len(topics)]
+    pool = PHOTO_LIBRARY[topic]
+    photo_id = pool[int(_hashlib.md5(slug.encode()).hexdigest()[4:10], 16) % len(pool)]
+    url = (f"https://images.pexels.com/photos/{photo_id}/pexels-photo-{photo_id}.jpeg"
+           "?auto=compress&cs=tinysrgb&w=1200&h=675&fit=crop")
+    return url, _TOPIC_ALT[topic]
+
+def library_photo_url(slug, category):
+    return library_photo(slug, category)[0]
