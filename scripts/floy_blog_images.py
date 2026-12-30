@@ -322,7 +322,7 @@ _KEYWORD_TOPICS = [
     ("phone", ("mobile", "forfait", "internet", "box-", "abonnement", "smartphone")),
     ("insurance", ("assurance", "sinistre", "garantie", "indemnisation")),
 ]
-_KEEP_LOCAL = {"budget-janvier-2027-apres-fetes-plan-reprise": "/images/journal/budget-janvier-2027-reprise-photo.webp"}
+_KEEP_LOCAL = {"budget-janvier-2027-apres-fetes-plan-reprise": ("/images/journal/budget-janvier-2027-reprise-photo.webp", "Une femme prépare son budget de janvier à son bureau")}
 
 _PHOTO_CACHE = {}
 _RECENT_PHOTOS = []
@@ -331,7 +331,7 @@ def library_photo(slug, category):
     if slug in _PHOTO_CACHE:
         return _PHOTO_CACHE[slug]
     if slug in _KEEP_LOCAL:
-        return _KEEP_LOCAL[slug], "Une femme prépare son budget de janvier à son bureau"
+        return _KEEP_LOCAL[slug]
     topic = None
     for name, words in _KEYWORD_TOPICS:
         if any(w in slug for w in words):
